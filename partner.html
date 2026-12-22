@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="htmlRoot">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#059669">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description" content="Blink Partner — تطبيق المطاعم الشريكة لإدارة الطلبات.">
+    <title>Blink Partner</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <!-- خريطة التتبع (نفس نظام تطبيق الزبون) -->
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <script src="tracking-map.js?v=5"></script>
+        <style>
+      .request-driver-btn{width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;margin:12px 0;border:none;border-radius:16px;background:linear-gradient(135deg,#059669,#10b981);color:#fff;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer;text-align:start;box-shadow:0 4px 14px rgba(5,150,105,.3)}
+      .request-driver-btn small{display:block;font-size:11px;font-weight:600;opacity:.85}
+      .request-driver-btn svg{width:24px;height:24px;flex-shrink:0}
+      .req-count-row{display:flex;gap:8px}
+      .req-count-btn{flex:1;padding:12px 0;border:1.5px solid var(--border,#e5e7eb);border-radius:12px;background:var(--surface,#fff);font-weight:800;font-size:16px;color:inherit;cursor:pointer}
+      .req-count-btn.active{background:#059669;border-color:#059669;color:#fff}
+      .req-info-box{background:#F0FDF4;border:1px solid #BBF7D0;border-radius:12px;padding:12px;font-size:13px}
+      .req-info-box div{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
+            .request-driver-icon{width:44px;height:44px;border-radius:50%;background:#fff;color:#059669;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+      .map-pin{width:40px;height:40px;border-radius:50%;background:#fff;border:2.5px solid #059669;color:#059669;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:pointer}
+      .map-pin svg{width:20px;height:20px}
+      .map-pin.rest{border-color:#D97706;color:#D97706}
+    </style>
+    <link rel="stylesheet" href="partner.css?v=2">
+</head>
+<body>
+
+    <!-- ═══════════════════ LOADER ═══════════════════ -->
+    <div id="appLoader" class="app-loader">
+        <div class="loader-content">
+            <div class="loader-logo">Blink<span>.</span></div>
+            <div class="loader-spinner"></div>
+            <p>جاري تحميل التطبيق...</p>
+        </div>
+    </div>
+
+    <!-- ═══════════════════ LOGIN SCREEN ═══════════════════ -->
+    <section id="view-login" class="view login-view">
+        <div class="login-container">
+            <div class="login-brand">
+                <div class="brand-logo">Blink<span>.</span></div>
+                <p>Partner App</p>
+            </div>
+            <div class="login-heading">
+                <h1>مرحباً بعودتك</h1>
+                <p>سجل الدخول لإدارة طلبات مطعمك</p>
+            </div>
+            <form id="loginForm" novalidate>
+                <div class="form-group">
+                    <label for="loginEmail">البريد الإلكتروني</label>
+                    <input type="email" id="loginEmail" placeholder="partner@blink.ma" required autocomplete="email" inputmode="email">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">كلمة المرور</label>
+                    <input type="password" id="loginPassword" placeholder="أدخل كلمة المرور" required autocomplete="current-password">
+                </div>
+                <p id="loginError" class="error-message" role="alert"></p>
+                <button type="submit" id="loginBtn" class="primary-btn">تسجيل الدخول</button>
+            </form>
+            <p class="login-footer">
+                <i data-lucide="shield-check" style="width:14px;height:14px;vertical-align:middle;"></i>
+                حسابك محمي بواسطة Blink
+            </p>
+        </div>
+    </section>
+
+    <!-- ═══════════════════ MAIN APP ═══════════════════ -->
+    <div id="mainApp" class="main-app hidden">
+
+        <!-- ═══ HEADER ═══ -->
+        <header class="app-header">
+            <button type="button" id="menuToggleBtn" class="icon-btn" aria-label="القائمة">
+                <i data-lucide="menu"></i>
+            </button>
+            <div class="header-brand">
+                <span class="header-logo">Blink</span>
+                <span class="header-restaurant-name" id="headerRestaurantName">المطعم</span>
+            </div>
+            <button type="button" id="notifBtn" class="icon-btn relative" aria-label="الإشعارات">
+                <i data-lucide="bell"></i>
+                <span id="notifBadge" class="notif-badge hidden">0</span>
+            </button>
+        </header>
+
+        <!-- ═══ SIDE MENU ═══ -->
+        <div id="sideMenuOverlay" class="side-menu-overlay hidden"></div>
+        <aside id="sideMenu" class="side-menu" aria-hidden="true">
+            <div class="side-menu-header">
+                <button type="button" id="closeMenuBtn" class="icon-btn" aria-label="إغلاق">
+                    <i data-lucide="x"></i>
+                </button>
+                <div class="menu-profile">
+                    <img id="menuAvatar" src="" alt="شعار المطعم">
+                    <div>
+                        <h3 id="menuName">المطعم</h3>
+                        <p id="menuPhone">—</p>
+                    </div>
+                </div>
+                <div class="menu-status" id="menuStatusBadge">
+                    <span class="status-dot"></span>
+                    <span id="menuStatusText">غير متصل</span>
+                </div>
+                
+<div class="language-selector">
+    <label for="languageSelect">اللغة / Langue / Language</label>
+    <select id="languageSelect">
+        <option value="ar">العربية</option>
+        <option value="fr">Français</option>
+        <option value="en">English</option>
+    </select>
+</div>
+
+            </div>
+            <nav class="side-nav">
+                <a href="#" class="nav-link active" data-target="view-new-orders">
+                    <i data-lucide="inbox"></i>
+                    <span>الطلبات الجديدة</span>
+                    <span class="nav-counter danger hidden" id="navNewOrdersCount">0</span>
+                </a>
+                <a href="#" class="nav-link" data-target="view-preparing">
+                    <i data-lucide="chef-hat"></i>
+                    <span>قيد التحضير</span>
+                    <span class="nav-counter hidden" id="navPreparingCount">0</span>
+                </a>
+                <a href="#" class="nav-link" data-target="view-completed">
+                    <i data-lucide="check-circle-2"></i>
+                    <span>مكتملة وملغاة</span>
+                </a>
+                <div class="nav-divider"></div>
+                <a href="#" class="nav-link" data-target="view-products">
+                    <i data-lucide="utensils"></i>
+                    <span>المنتجات</span>
+                </a>
+                <a href="#" class="nav-link" data-target="view-stats">
+                    <i data-lucide="bar-chart-3"></i>
+                    <span>الإحصائيات</span>
+                </a>
+                <a href="#" class="nav-link" data-target="view-settings">
+                    <i data-lucide="settings"></i>
+                    <span>الإعدادات</span>
+                </a>
+            </nav>
+            <div class="side-menu-bottom">
+                <div class="menu-info-row">
+                    <i data-lucide="clock"></i>
+                    <span id="menuWorkingHours">—</span>
+                </div>
+                <button type="button" id="logoutBtn" class="logout-btn">
+                    <i data-lucide="log-out"></i>
+                    <span>تسجيل الخروج</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- ═══ MAIN CONTENT ═══ -->
+        <main class="app-content">
+
+            <!-- ═══ VIEW: NEW ORDERS ═══ -->
+            <section id="view-new-orders" class="view active">
+                
+    
+
+                <div id="warningBanner" class="warning-banner hidden">
+                    <div class="warning-icon"><i data-lucide="alert-triangle"></i></div>
+                    <div class="warning-text">
+                        <strong id="warningTitle">تنبيه</strong>
+                        <p id="warningMessageText">—</p>
+                    </div>
+                </div>
+
+                <div class="page-heading">
+                    <div>
+                        <p class="muted-text">مرحباً بك في Blink</p>
+                        <h1><span id="restaurantNameHome">مطعمك</span></h1>
+                    </div>
+                    <div class="status-toggle-wrap">
+                        <span id="openStatusText">مغلق</span>
+                        <label class="switch">
+                            <input type="checkbox" id="openToggle" aria-label="حالة المطعم">
+                            <span class="switch-slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="status-card-big" id="statusCard">
+                    <div class="status-card-content">
+                        <p class="status-card-label">حالة العمل</p>
+                        <h2 id="statusCardTitle">استعد لاستقبال الطلبات</h2>
+                        <span id="statusCardSub">قم بتفعيل الحالة لتستقبل الطلبات</span>
+                    </div>
+                    <div class="status-card-icon">
+                        <i data-lucide="store"></i>
+                    </div>
+                </div>
+
+                           <button type="button" id="requestDriverBtn" class="request-driver-btn" onclick="openRequestDriverModal()">
+                                    <span class="request-driver-icon"><i data-lucide="bike"></i></span>
+                    <span>طلب سائق<small>لإرسال سائق إلى المطعم لاستلام طلب هاتفي</small></span>
+                </button>
+                
+                <div id="driverRequestsList"></div>
+                
+                <div class="section-heading">
+                    <h2>طلبات جديدة</h2>
+                    <span class="count-pill" id="newOrdersCount">0</span>
+                </div>
+
+                <div id="newOrdersList" class="orders-list">
+                    <div class="empty-state">
+                        <div class="empty-icon"><i data-lucide="inbox"></i></div>
+                        <h3>لا توجد طلبات جديدة</h3>
+                        <p>ستظهر هنا الطلبات الجديدة من الزبائن</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ═══ VIEW: PREPARING ═══ -->
+            <section id="view-preparing" class="view">
+                <div class="page-heading">
+                    <div>
+                        <p class="muted-text">الطلبات قيد التحضير</p>
+                        <h1>قيد التحضير</h1>
+                    </div>
+                </div>
+
+                <div id="preparingOrdersList" class="orders-list">
+                    <div class="empty-state">
+                        <div class="empty-icon"><i data-lucide="chef-hat"></i></div>
+                        <h3>لا توجد طلبات قيد التحضير</h3>
+                        <p>الطلبات المقبولة ستظهر هنا</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ═══ VIEW: COMPLETED ═══ -->
+            <section id="view-completed" class="view">
+                <div class="page-heading">
+                    <div>
+                        <p class="muted-text">سجل الطلبات</p>
+                        <h1>مكتملة وملغاة</h1>
+                    </div>
+                </div>
+
+                <div class="filter-chips-row">
+                    <button class="filter-chip active" data-filter="all">الكل</button>
+                    <button class="filter-chip" data-filter="delivered">مكتملة</button>
+                    <button class="filter-chip" data-filter="cancelled">ملغاة</button>
+                    <button class="filter-chip" data-filter="rejected">مرفوضة</button>
+                </div>
+
+                <div id="completedOrdersList" class="orders-list">
+                    <div class="empty-state">
+                        <div class="empty-icon"><i data-lucide="history"></i></div>
+                        <h3>لا توجد طلبات سابقة</h3>
+                        <p>سيظهر سجل الطلبات هنا</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ═══ VIEW: PRODUCTS ═══ -->
+            <section id="view-products" class="view">
+                <div class="page-heading">
+                    <div>
+                        <p class="muted-text">إدارة قائمة الطعام</p>
+                        <h1>المنتجات</h1>
+                    </div>
+                </div>
+
+                <div class="info-banner">
+                    <i data-lucide="info"></i>
+                    <p>يمكنك فقط تفعيل أو تعطيل المنتجات. لإضافة أو تعديل الأسعار، تواصل مع فريق Blink.</p>
+                </div>
+
+                <div class="search-box">
+                    <i data-lucide="search"></i>
+                    <input type="text" id="productSearchInput" placeholder="ابحث باسم المنتج...">
+                </div>
+
+                <div id="productsList" class="products-list">
+                    <div class="empty-state">
+                        <div class="empty-icon"><i data-lucide="utensils"></i></div>
+                        <h3>لا توجد منتجات</h3>
+                        <p>سيتم تحميل منتجات مطعمك من قاعدة البيانات</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ═══ VIEW: STATS ═══ -->
+            <section id="view-stats" class="view">
+                <div class="page-heading">
+                    <div>
+                        <p class="muted-text">أداء اليوم</p>
+                        <h1>الإحصائيات</h1>
+                    </div>
+                    <button type="button" class="icon-btn" onclick="refreshStats()" aria-label="تحديث">
+                        <i data-lucide="refresh-cw"></i>
+                    </button>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon"><i data-lucide="shopping-bag"></i></div>
+                        <p>طلبات اليوم</p>
+                        <h3 id="statTodayOrders">0</h3>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i data-lucide="check-circle-2"></i></div>
+                        <p>مكتملة</p>
+                        <h3 id="statCompletedOrders">0</h3>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i data-lucide="x-circle"></i></div>
+                        <p>ملغاة/مرفوضة</p>
+                        <h3 id="statCancelledOrders">0</h3>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i data-lucide="wallet"></i></div>
+                        <p>قيمة الطلبات</p>
+                        <h3 id="statTodayRevenue">0.00 <span style="font-size:12px;">DH</span></h3>
+                    </div>
+                </div>
+
+                <div class="section-heading">
+                    <h2>أفضل المنتجات اليوم</h2>
+                </div>
+                <div id="topProductsList" class="top-products-list">
+                    <div class="empty-state">
+                        <p style="font-size:12px;color:var(--text-muted);">لا توجد بيانات بعد</p>
+                    </div>
+                </div>
+            </section>
+
+        <!-- ═══ VIEW: SETTINGS ═══ -->
+<section id="view-settings" class="view">
+    <div class="page-heading">
+        <div>
+            <p class="muted-text">إعدادات المطعم</p>
+            <h1>الإعدادات</h1>
+        </div>
+    </div>
+
+    <div class="st-profile">
+        <div class="st-avatar" id="settingsAvatar">B</div>
+        <div class="st-profile-info">
+            <h2 id="settingsRestaurantName">—</h2>
+            <p id="settingsEmail">—</p>
+            <p><span dir="ltr" id="settingsPhone">—</span></p>
+        </div>
+    </div>
+
+    <div class="st-card">
+        <div class="st-card-head">
+            <span class="st-ico"><i data-lucide="clock"></i></span>
+            <div><h3>ساعات العمل</h3><p>حدد أيام وساعات استقبال الطلبات</p></div>
+        </div>
+        <div id="workHoursForm" class="st-days"></div>
+        <div class="st-card-foot">
+            <button type="button" class="outline-btn" onclick="copyHoursToAll()"><i data-lucide="copy"></i> تطبيق على كل الأيام</button>
+            <button type="button" class="primary-btn" onclick="saveWorkHours()"><i data-lucide="save"></i> حفظ ساعات العمل</button>
+        </div>
+    </div>
+
+    <div class="st-card">
+        <div class="st-card-head">
+            <span class="st-ico"><i data-lucide="timer"></i></span>
+            <div><h3>وقت التحضير الافتراضي</h3><p>المدة المقترحة عند قبول أي طلب</p></div>
+        </div>
+        <div class="st-card-body">
+            <div class="st-stepper">
+                <button type="button" class="st-step-btn" onclick="stepPrepTime(-5)" aria-label="-5"><i data-lucide="minus"></i></button>
+                <div class="st-step-value">
+                    <input type="number" id="defaultPrepTime" min="5" max="120" step="5" value="20" inputmode="numeric">
+                    <span>دقيقة</span>
+                </div>
+                <button type="button" class="st-step-btn" onclick="stepPrepTime(5)" aria-label="+5"><i data-lucide="plus"></i></button>
+            </div>
+            <button type="button" class="primary-btn" onclick="saveDefaultPrepTime()">حفظ</button>
+        </div>
+    </div>
+
+    <div class="st-card">
+        <div class="st-card-head">
+            <span class="st-ico"><i data-lucide="pause-circle"></i></span>
+            <div><h3>إيقاف مؤقت</h3><p>أوقف استقبال الطلبات لفترة قصيرة</p></div>
+        </div>
+        <div class="st-card-body">
+            <div class="st-chips">
+                <button type="button" class="st-chip" onclick="temporaryClose(15)">15 دقيقة</button>
+                <button type="button" class="st-chip" onclick="temporaryClose(30)">30 دقيقة</button>
+                <button type="button" class="st-chip" onclick="temporaryClose(60)">60 دقيقة</button>
+            </div>
+            <div id="tempCloseStatus" class="st-temp-status hidden">
+                <i data-lucide="pause-circle"></i>
+                <span>مغلق مؤقتاً — <strong id="tempCloseRemaining">—</strong></span>
+                <button type="button" class="text-btn" onclick="cancelTemporaryClose()">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="st-card is-danger">
+        <div class="st-card-head">
+            <span class="st-ico"><i data-lucide="alert-octagon"></i></span>
+            <div><h3>إغلاق طارئ</h3></div>
+        </div>
+        <div class="st-card-body">
+            <p class="st-hint">إيقاف فوري لكل الطلبات. سيظل المطعم مغلقاً حتى تعيد الفتح يدوياً.</p>
+            <button type="button" class="danger-btn" id="emergencyCloseBtn" onclick="toggleEmergencyClose()">
+                <i data-lucide="alert-octagon"></i>
+                <span id="emergencyCloseText">تفعيل الإغلاق الطارئ</span>
+            </button>
+        </div>
+    </div>
+</section>
+        </main>
+
+        <!-- ═══ BOTTOM NAV ═══ -->
+        <nav class="bottom-nav">
+            <button type="button" class="nav-item active" data-target="view-new-orders">
+                <i data-lucide="inbox"></i>
+                <span>جديدة</span>
+                <span class="nav-dot-badge hidden" id="bottomNewOrdersBadge"></span>
+            </button>
+            <button type="button" class="nav-item" data-target="view-preparing">
+                <i data-lucide="chef-hat"></i>
+                <span>التحضير</span>
+            </button>
+            <button type="button" class="nav-item" data-target="view-products">
+                <i data-lucide="utensils"></i>
+                <span>المنتجات</span>
+            </button>
+            <button type="button" class="nav-item" data-target="view-settings">
+                <i data-lucide="settings"></i>
+                <span>الإعدادات</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ═══════════════════ MODALS ═══════════════════ -->
+
+    <!-- ORDER DETAILS MODAL -->
+    <div id="orderDetailsModal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>تفاصيل الطلب</h3>
+                <button type="button" class="icon-btn" onclick="closeModal('orderDetailsModal')">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="orderDetailsContent">
+                <!-- Filled by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ACCEPT ORDER MODAL -->
+    <div id="acceptModal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>قبول الطلب</h3>
+                <button type="button" class="icon-btn" onclick="closeModal('acceptModal')">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="muted-text" style="margin-bottom:16px;">حدد وقت التحضير المتوقع لهذا الطلب</p>
+                <div class="form-group">
+                    <label for="prepTimeInput">وقت التحضير (دقيقة)</label>
+                    <div class="prep-time-selector">
+                        <button type="button" class="prep-btn" data-minutes="10">10</button>
+                        <button type="button" class="prep-btn" data-minutes="15">15</button>
+                        <button type="button" class="prep-btn active" data-minutes="20">20</button>
+                        <button type="button" class="prep-btn" data-minutes="30">30</button>
+                        <button type="button" class="prep-btn" data-minutes="45">45</button>
+                    </div>
+                    <input type="number" id="prepTimeInput" min="5" max="120" step="1" value="20" class="prep-time-input">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="outline-btn" onclick="closeModal('acceptModal')">إلغاء</button>
+                <button type="button" class="primary-btn" id="confirmAcceptBtn">
+                    <i data-lucide="check"></i> قبول الطلب
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- REJECT ORDER MODAL -->
+    <div id="rejectModal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>رفض الطلب</h3>
+                <button type="button" class="icon-btn" onclick="closeModal('rejectModal')">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="rejectReasonSelect">سبب الرفض *</label>
+                    <select id="rejectReasonSelect">
+                        <option value="">-- اختر سبباً --</option>
+                        <option value="out_of_stock">نفاد المخزون</option>
+                        <option value="too_busy">مشغول جداً</option>
+                        <option value="closing_soon">سنغلق قريباً</option>
+                        <option value="item_unavailable">منتج غير متوفر</option>
+                        <option value="address_issue">مشكلة في العنوان</option>
+                        <option value="other">سبب آخر</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="rejectNotesInput">ملاحظات (اختياري)</label>
+                    <textarea id="rejectNotesInput" rows="3" placeholder="وضح للزبون سبب الرفض..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="outline-btn" onclick="closeModal('rejectModal')">إلغاء</button>
+                <button type="button" class="danger-btn" id="confirmRejectBtn">
+                    <i data-lucide="x"></i> تأكيد الرفض
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONFIRM MODAL (Generic) -->
+    <div id="confirmModal" class="modal-overlay hidden">
+        <div class="modal-card modal-sm">
+            <div class="confirm-icon">
+                <i data-lucide="alert-triangle"></i>
+            </div>
+            <h3 id="confirmTitle">تأكيد</h3>
+            <p id="confirmMsg">هل أنت متأكد؟</p>
+            <div class="modal-footer">
+                <button type="button" class="outline-btn" onclick="closeModal('confirmModal')">إلغاء</button>
+                <button type="button" class="danger-btn" id="confirmActionBtn">تأكيد</button>
+            </div>
+        </div>
+    </div>
+        <!-- REQUEST DRIVER MODAL -->
+    <div id="requestDriverModal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>طلب سائق</h3>
+                <button type="button" class="icon-btn" onclick="closeModal('requestDriverModal')"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="reqCustomerPhone">رقم هاتف الزبون *</label>
+                    <input type="tel" id="reqCustomerPhone" inputmode="tel" dir="ltr" placeholder="06 12 34 56 78" autocomplete="off">
+                    <small id="reqPhoneError" style="color:#DC2626;font-weight:700"></small>
+                </div>
+                <div class="form-group">
+                    <label>عدد السائقين المطلوبين</label>
+                    <div class="req-count-row">
+                        <button type="button" class="req-count-btn active" data-count="1" onclick="selectRequestCount(1)">1</button>
+                        <button type="button" class="req-count-btn" data-count="2" onclick="selectRequestCount(2)">2</button>
+                        <button type="button" class="req-count-btn" data-count="3" onclick="selectRequestCount(3)">3</button>
+                        <button type="button" class="req-count-btn" data-count="4" onclick="selectRequestCount(4)">4</button>
+                        <button type="button" class="req-count-btn" data-count="5" onclick="selectRequestCount(5)">5</button>
+                    </div>
+                </div>
+                <div class="req-info-box">
+                    <div><span>المطعم</span><strong id="reqRestName">—</strong></div>
+                    <div><span>هاتف المطعم</span><strong id="reqRestPhone" dir="ltr">—</strong></div>
+                    <div><span>العنوان</span><strong id="reqRestAddress">—</strong></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="outline-btn" onclick="closeModal('requestDriverModal')">إلغاء</button>
+                <button type="button" class="primary-btn" id="submitDriverRequestBtn" onclick="submitDriverRequest()">
+                    <i data-lucide="send"></i> إرسال طلب السائقين
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- SCRIPT -->
+    <script type="module" src="partner.js?v=2"></script>
+</body>
+</html>

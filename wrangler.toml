@@ -1,0 +1,12 @@
+# إعداد Cloudflare Worker. راجع القيم قبل أول "wrangler deploy".
+name = "blink-backend"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+keep_vars = true            # لا تمسح متغيرات لوحة Cloudflare عند النشر
+
+[observability]
+enabled = true              # سجلات Worker في لوحة Cloudflare
+
+# الأسرار لا تُكتب هنا. تُضبط بالأمر: wrangler secret put FIREBASE_SERVICE_ACCOUNT  (ونفس الشيء لـ ALERT_WEBHOOK_URL)
+# الحد من المعدل RATE_LIMITER: أضف الربط من لوحة Cloudflare أو وفق توثيق Workers Rate Limiting الحالي.
+# بدونه تتجاوز دالة rateLimit في worker.js الحماية دون خطأ.
