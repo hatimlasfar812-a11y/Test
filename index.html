@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr" id="htmlRoot">
+<head>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta charset="UTF-8">
+  <script src="core.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#FFF5E6">
+  <meta name="description" content="Blink — commandez vos repas, courses et services avec une livraison simple et rapide.">
+  <title>Blink — Livraison &amp; Services</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Splash -->
+  <div id="customerLoader" class="customer-loader splash-screen" role="status" aria-label="Blink">
+    <div class="loader-content splash-content">
+      <picture><source srcset="blink-logo.webp" type="image/webp"><img class="splash-logo" src="blink-logo.png" alt="Blink" width="230" height="230" decoding="async" fetchpriority="high" onerror="this.style.visibility='hidden'"></picture>
+      <div class="splash-bar" aria-hidden="true"><span></span></div>
+      <p class="splash-msg"></p>
+    </div>
+  </div>
+  
+  <div class="app-container">
+
+    <!-- HEADER -->
+    <header class="app-header">
+      <div class="header-top-row">
+        <button class="icon-btn-header" id="menuToggleBtn" aria-label="Menu">
+          <i data-lucide="menu"></i>
+        </button>
+     
+        <div class="header-actions-right">
+          <button class="icon-btn-header settings-gear-btn" id="settingsBtn" aria-label="Paramètres">
+            <i data-lucide="settings"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- LOCATION BAR -->
+      <a href="addresses.html" class="location-bar" id="locationBar">
+        <i data-lucide="map-pin" class="loc-icon"></i>
+        <div class="location-bar-text">
+          <small data-i18n="deliver_to">Livrer à</small>
+          <strong id="locationText">…</strong>
+        </div>
+        <i data-lucide="chevron-down" class="location-caret"></i>
+      </a>
+
+      <!-- SEARCH BAR & FILTER -->
+      <div class="search-container-box">
+        <div class="search-input-wrapper">
+          <i data-lucide="search" class="search-icon"></i>
+          <input type="text" id="searchInput" class="main-search-input" data-i18n-placeholder="search_placeholder" placeholder="Rechercher restaurant, plat, produit…" autocomplete="off">
+          <button class="filter-action-btn" id="filterBtn" aria-label="Filtres">
+            <i data-lucide="sliders-horizontal"></i>
+          </button>
+        </div>
+        <div id="searchResultsDropdown" class="search-dropdown-results hidden"></div>
+      </div>
+
+      <!-- الموجات أسفل الهيدر (تأخذ لون خلفية الصفحة) -->
+      <div class="header-wave" aria-hidden="true">
+        <svg viewBox="0 0 1440 28" preserveAspectRatio="none" focusable="false">
+          <path style="fill:var(--bg);opacity:.45" d="M0,10 C160,26 340,0 540,12 C740,24 900,2 1100,10 C1260,16 1360,6 1440,10 L1440,28 L0,28 Z"/>
+          <path style="fill:var(--bg)" d="M0,16 C180,28 360,4 560,16 C760,28 940,6 1140,16 C1280,23 1380,12 1440,16 L1440,28 L0,28 Z"/>
+        </svg>
+      </div>
+    </header>
+
+    <main class="main-content-scroll">
+
+      <!-- PROMO BANNERS SLIDER -->
+      <section class="promo-banner-slider-box" id="promoSliderContainer" style="display: none;">
+        <div class="banner-slides-track" id="bannerSlidesWrapper"></div>
+      </section>
+
+      <!-- BENTO PROMO CARDS -->
+      <section class="bento-promo-section">
+        <div class="bento-card reward-bento" onclick="window.location.href='rewards.html'">
+          <div class="bento-icon-wrap"><i data-lucide="gift"></i></div>
+          <div class="bento-text">
+            <h4 data-i18n="rewards_title">Récompenses</h4>
+            <p data-i18n="rewards_desc">Gagnez des points</p>
+          </div>
+          <i data-lucide="chevron-right" class="bento-arrow"></i>
+        </div>
+        <div class="bento-card invite-bento" onclick="window.location.href='invite.html'">
+          <div class="bento-icon-wrap"><i data-lucide="users"></i></div>
+          <div class="bento-text">
+            <h4 data-i18n="invite_title">Parrainage</h4>
+            <p data-i18n="invite_desc">Gagnez 30 MAD</p>
+          </div>
+          <i data-lucide="chevron-right" class="bento-arrow"></i>
+        </div>
+      </section>
+
+      <!-- QUICK SERVICE PILLS (أيقونات محدَّثة حسب مواصفة المستخدم) -->
+      <!-- QUICK SERVICE PILLS -->
+<section class="quick-services-row">
+  
+  <!-- ALL -->
+  <div class="service-pill active" onclick="window.location.href='food.html?category=all'">
+    <div class="pill-icon">
+      <img src="all.png" alt="Tous" width="48" height="48">
+    </div>
+    <span data-i18n="cat_all">Tous</span>
+  </div>
+  
+  <!-- FOOD -->
+  <div class="service-pill" onclick="window.location.href='food.html'">
+    <div class="pill-icon">
+      <img src="food.png" alt="Food" width="48" height="48">
+    </div>
+    <span data-i18n="cat_food">Food</span>
+  </div>
+  
+  <!-- GROCERIES (لم نغيره بناءً على طلبك) -->
+  <div class="service-pill" onclick="window.location.href='groceries.html'">
+    <div class="pill-icon">
+      <img src="groceries.png" alt="Groceries" width="48" height="48">
+    </div>
+    <span data-i18n="cat_groceries">Groceries</span>
+  </div>
+  
+  <!-- PACKAGE -->
+  <div class="service-pill" id="packageServiceBtn">
+    <div class="pill-icon">
+      <img src="package.png" alt="Package" width="48" height="48">
+    </div>
+    <span data-i18n="cat_package">Package</span>
+  </div>
+  
+  <!-- SHOPS -->
+  <div class="service-pill" onclick="window.location.href='shops.html'">
+    <div class="pill-icon">
+      <img src="shops.png" alt="Shops" width="48" height="48">
+    </div>
+    <span data-i18n="cat_shops">Shops</span>
+  </div>
+  
+  <!-- PARA & BEAUTY -->
+  <div class="service-pill" id="paraServiceBtn" onclick="window.location.href='shops.html?category=para'">
+    <div class="pill-icon">
+      <img src="para.png" alt="Para & Beauty" width="48" height="48">
+    </div>
+    <span data-i18n="cat_para">Para</span>
+  </div>
+</section>
+
+      <!-- QUICK FILTER CHIPS -->
+      <section class="filter-chips-row" id="filterChipsRow" aria-label="Filtres rapides">
+        <button class="chip-filter active" data-filter="all">
+          <i data-lucide="layout-grid"></i><span data-i18n="chip_all">Tout</span>
+        </button>
+        <button class="chip-filter" data-filter="top">
+          <i data-lucide="star"></i><span data-i18n="chip_top">Mieux notés</span>
+        </button>
+        <button class="chip-filter" data-filter="offers">
+          <i data-lucide="tag"></i><span data-i18n="chip_offers">Offres</span>
+        </button>
+        <button class="chip-filter" data-filter="near">
+          <i data-lucide="crosshair"></i><span data-i18n="chip_near">Près de vous</span>
+        </button>
+        <button class="chip-filter" data-filter="free">
+          <i data-lucide="bike"></i><span data-i18n="chip_free">Livraison gratuite</span>
+        </button>
+        <button class="chip-filter" data-filter="open">
+          <i data-lucide="door-open"></i><span data-i18n="chip_open">Ouverts</span>
+        </button>
+        <button class="chip-filter chip-reset hidden" id="chipReset" data-filter="reset">
+          <i data-lucide="x"></i><span data-i18n="chip_reset">Réinitialiser</span>
+        </button>
+      </section>
+
+      <!-- POPULAR RESTAURANTS -->
+      <section class="content-section">
+        <div class="section-title-bar">
+          <h2 data-i18n="pop_restaurants">Restaurants populaires</h2>
+          <a href="food.html" class="see-all-link">
+            <span data-i18n="see_all">Voir tout</span><i data-lucide="arrow-right"></i>
+          </a>
+        </div>
+        <div class="horizontal-cards-scroller" id="restaurantsContainer"></div>
+      </section>
+
+      <!-- BLINK SPECIAL OFFERS CAROUSEL -->
+      <section class="special-offer-showcase" id="specialOfferSection" style="display:none;" aria-label="Offres spéciales">
+        <div class="offer-image-wrap">
+          <div class="offer-bg-layer" id="offerBgImg" role="img" aria-label="Image de l’offre"></div>
+          <div class="offer-shade-layer" aria-hidden="true"></div>
+          <div class="offer-top-badge">
+            <span class="badge-pill"><i data-lucide="badge-percent"></i><span data-i18n="special_offer">Offre limitée</span></span>
+            <div class="offer-rest-logo-wrap"><img id="offerRestaurantLogo" alt="Logo du restaurant" loading="lazy"></div>
+          </div>
+        </div>
+        <div class="offer-content-overlay">
+          <div class="offer-middle-info">
+            <h3 id="offerTitle">Super Offre</h3>
+            <p id="offerRestaurantName">Nom du restaurant</p>
+            <p class="offer-description" id="offerDescription" hidden></p>
+            <div class="offer-meta-row">
+              <div class="price-tag-pill" id="offerPrice" style="display:none;"></div>
+              <span class="offer-old-price" id="offerOriginalPrice" hidden></span>
+              <span class="offer-discount-badge" id="offerDiscountBadge" hidden></span>
+            </div>
+          </div>
+          <div class="offer-footer-action">
+            <button class="btn-claim-offer" id="offerBtn" type="button"><span data-i18n="order_now">Commander</span><i data-lucide="arrow-up-right"></i></button>
+            <div class="offer-countdown" id="offerCountdownWrap" aria-live="off">
+              <i data-lucide="clock-3"></i><span id="offerCountdown">00:00:00:00</span>
+            </div>
+            <div class="offer-carousel-controls" id="offerCarouselControls" aria-label="التنقل بين العروض">
+              <button class="offer-carousel-arrow" id="offerPrev" type="button" aria-label="العرض السابق"><i data-lucide="chevron-left"></i></button>
+              <div class="offer-carousel-dots" id="offerDots"></div>
+              <button class="offer-carousel-arrow" id="offerNext" type="button" aria-label="العرض التالي"><i data-lucide="chevron-right"></i></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- OFFERS OF THE DAY -->
+      <section class="content-section" id="offersSection" style="display:none;">
+        <div class="section-title-bar">
+          <h2 data-i18n="offers_today">Offres du jour</h2>
+        </div>
+        <div class="horizontal-cards-scroller" id="offersContainer"></div>
+      </section>
+
+      <!-- POPULAR CATEGORIES -->
+      <section class="content-section">
+        <div class="section-title-bar">
+          <h2 data-i18n="pop_categories">Catégories populaires</h2>
+        </div>
+        <div class="categories-grid-scroller" id="categoriesContainer"></div>
+      </section>
+
+      <!-- NEARBY RESTAURANTS -->
+      <section class="content-section">
+        <div class="section-title-bar">
+          <h2 id="nearbyTitle">Près de chez vous</h2>
+          <a href="food.html" class="see-all-link">
+            <span data-i18n="see_all">Voir tout</span><i data-lucide="arrow-right"></i>
+          </a>
+        </div>
+        <div class="horizontal-cards-scroller" id="nearbyRestaurantsContainer"></div>
+      </section>
+
+      <!-- ALL RESTAURANTS -->
+      <section class="content-section" id="allRestaurantsSection">
+        <div class="section-title-bar">
+          <h2 data-i18n="all_restaurants">Tous les restaurants</h2>
+          <span class="count-pill" id="allRestaurantsCount">0</span>
+        </div>
+        <p class="filter-note" id="filterNote" style="display:none;"></p>
+        <div class="rest-list-v" id="allRestaurantsList"></div>
+      </section>
+
+      <!-- OUR SERVICES GRID -->
+      <section class="content-section">
+        <div class="section-title-bar">
+          <h2 data-i18n="our_services">Nos services</h2>
+          <a href="shops.html" class="see-all-link">
+            <span data-i18n="explore">Explorer</span><i data-lucide="arrow-right"></i>
+          </a>
+        </div>
+        <div class="services-modern-grid">
+          <div class="service-card-item" onclick="window.location.href='food.html'">
+            <div class="s-icon"><i data-lucide="utensils"></i></div>
+            <h4 data-i18n="s_food">Food</h4><p data-i18n="s_food_sub">Plats & Repas</p>
+          </div>
+          <div class="service-card-item" onclick="window.location.href='shops.html'">
+            <div class="s-icon"><i data-lucide="shopping-cart"></i></div>
+            <h4 data-i18n="s_courses">Courses</h4><p data-i18n="s_courses_sub">Supermarchés</p>
+          </div>
+          <div class="service-card-item" data-soon>
+            <div class="s-icon"><i data-lucide="package"></i></div>
+            <h4 data-i18n="s_colis">Colis</h4><p data-i18n="s_colis_sub">Express</p>
+          </div>
+          <div class="service-card-item" data-soon>
+            <div class="s-icon"><i data-lucide="flower"></i></div>
+            <h4 data-i18n="s_flowers">Fleurs</h4><p data-i18n="s_flowers_sub">Cadeaux</p>
+          </div>
+                  <div class="service-card-item" onclick="window.location.href='shops.html?category=para'">
+            <div class="s-icon"><i data-lucide="spray-can"></i></div>
+            <h4 data-i18n="s_para">Para & Beauté</h4><p data-i18n="s_para_sub">Santé & Cosmétiques</p>
+          </div>
+          <div class="service-card-item" onclick="window.location.href='shops.html'">
+            <div class="s-icon"><i data-lucide="shopping-bag"></i></div>
+            <h4 data-i18n="s_shops">Boutiques</h4><p data-i18n="s_shops_sub">High-Tech</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- APP DOWNLOAD CTA -->
+      <section class="app-download-cta-card">
+        <div class="cta-inner">
+          <h4 data-i18n="app_cta_title">Application Blink</h4>
+          <p data-i18n="app_cta_desc">Profitez d'une expérience encore plus rapide sur notre application mobile.</p>
+          <div class="cta-stores">
+            <button class="store-badge-btn" data-soon>App Store</button>
+            <button class="store-badge-btn" data-soon>Google Play</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- BOTTOM NAVIGATION BAR -->
+    <nav class="bottom-nav-bar">
+      <a href="index.html" class="nav-bar-item active">
+        <i data-lucide="house"></i><span data-i18n="nav_home">Accueil</span>
+      </a>
+      <a href="search.html" class="nav-bar-item">
+        <i data-lucide="compass"></i><span data-i18n="nav_explore">Explorer</span>
+      </a>
+      <a href="cart.html" class="nav-bar-item cart-highlight-item">
+        <div class="cart-icon-container">
+          <i data-lucide="shopping-bag"></i>
+          <span class="cart-badge-counter" id="cartBadgeCount" style="display:none;">0</span>
+        </div>
+        <span data-i18n="nav_cart">Panier</span>
+      </a>
+      <a href="profile.html" class="nav-bar-item">
+        <i data-lucide="circle-user"></i><span data-i18n="nav_profile">Profil</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <!-- SIDE DRAWER MENU -->
+  <div class="drawer-overlay hidden" id="drawerOverlay"></div>
+  <aside class="side-drawer" id="sideDrawer">
+    <div class="drawer-header">
+      <div class="drawer-brand-area">
+        <h3 data-i18n="our_services">Nos Services</h3>
+        <p>Navigation rapide</p>
+      </div>
+      <button class="drawer-close-btn" id="closeDrawerBtn" aria-label="Fermer">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <nav class="drawer-menu-list">
+      <a href="index.html" class="drawer-item active"><i data-lucide="house"></i> <span data-i18n="nav_home">Accueil</span></a>
+      <div class="drawer-divider"></div>
+      <a href="food.html?category=all" class="drawer-item"><i data-lucide="utensils"></i> <span data-i18n="cat_food">Food</span></a>
+      <a href="groceries.html" class="drawer-item"><i data-lucide="shopping-basket"></i> <span data-i18n="cat_groceries">Groceries</span></a>
+      <a href="shops.html" class="drawer-item"><i data-lucide="store"></i> <span data-i18n="cat_shops">Shops</span></a>
+      <a href="food.html?category=package" class="drawer-item"><i data-lucide="package"></i> <span data-i18n="cat_package">Package</span></a>
+      <a href="shops.html?category=para" class="drawer-item"><i data-lucide="spray-can"></i> <span data-i18n="s_para">Para & Beauté</span></a>
+      <a href="shops.html?category=extra" class="drawer-item"><i data-lucide="flower-2"></i> <span>Fleurs & Extra</span></a>
+      <div class="drawer-divider"></div>
+      <a href="search.html" class="drawer-item"><i data-lucide="compass"></i> <span data-i18n="nav_explore">Explorer</span></a>
+    </nav>
+  </aside>
+
+  <!-- SETTINGS MODAL -->
+  <div class="modal-overlay-backdrop hidden" id="settingsModal">
+    <div class="modal-card-sheet">
+      <div class="modal-sheet-header">
+        <h3 data-i18n="settings_title">Paramètres</h3>
+        <button class="close-sheet-btn" id="closeSettingsModal" aria-label="Fermer"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-sheet-body">
+        <div class="setting-option-row">
+          <div class="opt-label"><i data-lucide="globe"></i> <span data-i18n="lang_label">Langue / اللغة</span></div>
+          <select id="languageSelect" class="styled-select-box">
+            <option value="fr">Français</option>
+            <option value="ar">العربية</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+        <div class="setting-option-row">
+          <div class="opt-label"><i data-lucide="moon"></i> <span data-i18n="dark_mode">Mode Sombre</span></div>
+          <label class="switch-toggle-ios">
+            <input type="checkbox" id="darkModeToggle"><span class="slider-ios"></span>
+          </label>
+        </div>
+        <div class="setting-option-row clickable" onclick="window.location.href='profile.html'">
+          <div class="opt-label"><i data-lucide="user-cog"></i> <span data-i18n="profile_mgmt">Profil</span></div>
+          <i data-lucide="chevron-right" class="text-muted"></i>
+        </div>
+        <div class="setting-option-row clickable" onclick="window.location.href='rewards.html'">
+          <div class="opt-label"><i data-lucide="award"></i> <span data-i18n="loyalty_points">Points</span></div>
+          <i data-lucide="chevron-right" class="text-muted"></i>
+        </div>
+        <div class="app-version-info">
+          <span>Blink v1.6.0</span><small data-i18n="dev_credit">Premium Experience</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FILTER MODAL -->
+  <div class="modal-overlay-backdrop hidden" id="filterModal">
+    <div class="modal-card-sheet">
+      <div class="modal-sheet-header">
+        <h3 data-i18n="filter_title">Filtrer</h3>
+        <button class="close-sheet-btn" id="closeFilterModal" aria-label="Fermer"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-sheet-body">
+        <div class="setting-option-row clickable" onclick="window.location.href='food.html?sort=rating'">
+          <div class="opt-label"><i data-lucide="star"></i> Mieux notés</div>
+          <i data-lucide="chevron-right" class="text-muted"></i>
+        </div>
+        <div class="setting-option-row clickable" onclick="window.location.href='food.html?sort=fast'">
+          <div class="opt-label"><i data-lucide="bike"></i> Livraison rapide</div>
+          <i data-lucide="chevron-right" class="text-muted"></i>
+        </div>
+        <div class="setting-option-row clickable" onclick="window.location.href='food.html?category=all'">
+          <div class="opt-label"><i data-lucide="utensils"></i> Tous les restaurants</div>
+          <i data-lucide="chevron-right" class="text-muted"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="filterToast" class="filter-toast"></div>
+
+  <!-- ✅ Loader fallback مُحصَّن: زر Retry + لا يُعطَّل التحميل بسبب صورة أو خط -->
+  <script>
+  (function () {
+    function showError(msg) {
+      var loader = document.getElementById('customerLoader');
+      if (!loader) return;
+      var p = loader.querySelector('p');
+      if (p) { p.style.color = '#ef4444'; p.textContent = msg; }
+      if (!loader.querySelector('.loader-retry-btn')) {
+        var btn = document.createElement('button');
+        btn.className = 'loader-retry-btn';
+        btn.textContent = 'Réessayer / Retry';
+        btn.onclick = function () { location.reload(); };
+        btn.style.cssText = 'margin-top:16px;padding:10px 22px;border:none;border-radius:10px;background:#3B2A1A;color:#fff;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;';
+        var content = loader.querySelector('.loader-content') || loader;
+        content.appendChild(btn);
+      }
+    }
+    window.addEventListener('error', function (e) {
+      var t = e.target;
+      if (t && t.tagName === 'SCRIPT') {
+        showError('Erreur de chargement. Veuillez réessayer.');
+      }
+    }, true);
+    setTimeout(function () {
+      var l = document.getElementById('customerLoader');
+      if (!l) return;
+      if (l.querySelector('.loader-retry-btn')) return;
+      l.style.opacity = '0';
+      setTimeout(function () { l.remove(); }, 300);
+    }, 8000);
+  })();
+  </script>
+  <script type="module" src="script.js"></script>
+  <script type="module" src="enhance.js"></script>
+</body>
+</html>

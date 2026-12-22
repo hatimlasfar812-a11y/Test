@@ -1,0 +1,1073 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================
+    // AUTH & USER HELPERS
+    // =========================================
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function userExists(uid) {
+      return exists(userPath(uid));
+    }
+
+    function userData(uid) {
+      return get(userPath(uid)).data;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && userExists(request.auth.uid)
+        && userData(request.auth.uid).role == "admin";
+    }
+
+    function isStaff() {
+      return signedIn()
+        && userExists(request.auth.uid)
+        && userData(request.auth.uid).role == "staff";
+    }
+
+    function isDriver() {
+      return signedIn()
+        && userExists(request.auth.uid)
+        && userData(request.auth.uid).role == "driver"
+        && userData(request.auth.uid).driverDocId is string;
+    }
+
+    // =========================================
+    // PARTNER HELPERS
+    // =========================================
+
+    function isPartner() {
+      return signedIn()
+        && userExists(request.auth.uid)
+        && userData(request.auth.uid).role == "partner"
+        && userData(request.auth.uid).restaurantId is string;
+    }
+
+    function myRestaurantId() {
+      return userData(request.auth.uid).restaurantId;
+    }
+
+    function partnerRestaurantUpdate(restaurantId) {
+      return isPartner()
+        && myRestaurantId() == restaurantId
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            "isOpen",
+            "tempClosedUntil",
+            "emergencyClosed",
+            "workingHours",
+            "defaultPrepTime",
+            "updatedAt"
+          ]);
+    }
+
+    function partnerProductToggle(restaurantId) {
+      return isPartner()
+        && myRestaurantId() == restaurantId
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            "available",
+            "updatedAt"
+          ])
+        && request.resource.data.available is bool;
+    }
+
+    // حالات الطلب
+    function orderIsTerminal(status) {
+      return status in ["delivered", "cancelled", "rejected", "completed"];
+    }
+
+    function driverActiveStatus(status) {
+      return status in ["assigned", "picked_up", "on_the_way"];
+    }
+
+    // ملاحظة أمنية: قبول الطلب ورفضه من المطعم أصبحا عبر الخادم (/api/orders/partner-confirm)
+    // حتى يُسجَّل من قبِل الطلب. ما بقي هنا: "جاهز"، وإرسال العرض للسائق، وتنبيه تأخر السائق.
+    function partnerOrderAction() {
+      let resData = resource.data;
+      let reqData = request.resource.data;
+      let changed = reqData.diff(resData).affectedKeys();
+
+      let isAuth = isPartner()
+        && ("restaurantId" in resData)
+        && resData.restaurantId == myRestaurantId();
+
+      let hasNoDriver = resData.get("driverId", null) == null;
+
+      // Mark order ready: لا يُسمح من حالة منتهية أو أثناء التوصيل
+      let isReady =
+        resData.confirmationStatus == "confirmed"
+        && resData.status in ["confirmed", "preparing", "ready", "searching_driver", "assigned"]
+        && (
+          (reqData.status == "ready" && resData.status in ["confirmed", "preparing"] && hasNoDriver)
+          || reqData.status == resData.status
+        )
+        && changed.hasOnly([
+          "status",
+          "readyAt",
+          "foodReadyAt",
+          "updatedAt"
+        ]);
+
+      // Dispatch Engine: فقط لطلب مؤكد لا سائق له ولم ينتهِ
+      let isDispatch =
+        resData.confirmationStatus == "confirmed"
+        && resData.status in ["confirmed", "preparing", "ready", "searching_driver"]
+        && hasNoDriver
+        && reqData.status == "searching_driver"
+        && changed.hasOnly([
+          "status",
+          "offeredTo",
+          "offeredAt",
+          "offerExpiresAt",
+          "lastOfferResult",
+          "updatedAt"
+        ]);
+
+      // Notify admin about late driver
+      let isAlert =
+        ("driverId" in resData)
+        && resData.driverId is string
+        && !orderIsTerminal(resData.status)
+        && reqData.restaurantAlert == "driver_late"
+        && changed.hasOnly([
+          "restaurantAlert",
+          "restaurantAlertAt",
+          "restaurantAlertBy",
+          "updatedAt"
+        ]);
+
+      return isAuth && (isReady || isDispatch || isAlert);
+    }
+
+    // =========================================
+    // DRIVER HELPERS
+    // =========================================
+
+    function myDriverId() {
+      return userData(request.auth.uid).driverDocId;
+    }
+
+    function driverPath(driverId) {
+      return /databases/$(database)/documents/drivers/$(driverId);
+    }
+
+    function driverData(driverId) {
+      return get(driverPath(driverId)).data;
+    }
+
+    function driverNotBlocked(driverId) {
+      let data = driverData(driverId);
+      let status = "adminStatus" in data ? data.adminStatus : "active";
+      let until = "suspendedUntil" in data ? data.suspendedUntil : null;
+
+      return status == "active"
+        || status == "warned"
+        || status == "pending_verification"
+        || (
+          status == "suspended_temp"
+          && until is timestamp
+          && until < request.time
+        );
+    }
+
+    function myActiveDriver() {
+      return isDriver()
+        && exists(driverPath(myDriverId()))
+        && driverNotBlocked(myDriverId());
+    }
+
+    function orderPath(orderId) {
+      return /databases/$(database)/documents/orders/$(orderId);
+    }
+
+    function validLiveOffer() {
+      return resource.data.offerExpiresAt is timestamp
+        && request.time <= resource.data.offerExpiresAt;
+    }
+
+    function offerExpiredOrMissing() {
+      return !("offerExpiresAt" in resource.data)
+        || resource.data.offerExpiresAt == null
+        || (
+          resource.data.offerExpiresAt is timestamp
+          && request.time > resource.data.offerExpiresAt
+        );
+    }
+
+    // =========================================
+    // ORDER PRICING
+    // =========================================
+
+    function validOrderPricing() {
+      let data = request.resource.data;
+      let orderType = "orderType" in data ? data.orderType : "food";
+      let subtotal = "subtotal" in data ? data.subtotal : 0;
+      let deliveryFee = "deliveryFee" in data ? data.deliveryFee : 0;
+      let serviceFee = "serviceFee" in data ? data.serviceFee : 0;
+      let discount = "discount" in data ? data.discount : 0;
+      let total = "total" in data ? data.total : -1;
+
+      let validNumbers =
+        subtotal is number && subtotal >= 0 &&
+        deliveryFee is number && deliveryFee >= 0 &&
+        serviceFee is number && serviceFee >= 0 &&
+        discount is number && discount >= 0 &&
+        total is number && total >= 0;
+
+      let validNormalOrder =
+        orderType != "external" && validNumbers &&
+        discount <= subtotal + deliveryFee + serviceFee &&
+        total >= subtotal - discount;
+
+      let validExternalOrder =
+        orderType == "external"
+        && total is number
+        && total >= 0
+        && (!("driverFee" in data)
+          || (data.driverFee is number && data.driverFee >= 0));
+
+      return validNormalOrder || validExternalOrder;
+    }
+
+    // =========================================
+    // ORDER TYPE
+    // =========================================
+
+    function validOrderType() {
+      let t = "orderType" in request.resource.data
+        ? request.resource.data.orderType
+        : "food";
+
+      return t == "restaurant"
+        || t == "food"
+        || t == "store"
+        || t == "grocery"
+        || t == "pharmacy"
+        || t == "package"
+        || t == "external";
+    }
+
+    // =========================================
+    // STAFF RESTAURANT CONFIRMATION
+    // =========================================
+
+    function staffRestaurantConfirmation() {
+      let data = request.resource.data;
+      let resData = resource.data;
+      let currentConf = "restaurantConfirmation" in resData
+        ? resData.restaurantConfirmation
+        : "";
+      let newConf = "restaurantConfirmation" in data
+        ? data.restaurantConfirmation
+        : "";
+      let confBy = "confirmedByUid" in data
+        ? data.confirmedByUid
+        : "";
+      let orderType = "orderType" in resData
+        ? resData.orderType
+        : "food";
+
+      return isStaff()
+        && orderType != "external"
+        && currentConf == "pending"
+        && (newConf == "confirmed" || newConf == "rejected")
+        && confBy == request.auth.uid
+        && data.diff(resData).affectedKeys().hasOnly([
+          "restaurantConfirmation",
+          "confirmedByUid",
+          "confirmedByName",
+          "confirmedAt",
+          "rejectionReason",
+          "updatedAt"
+        ]);
+    }
+
+    // =========================================
+    // USERS
+    // =========================================
+
+    match /users/{uid} {
+      allow read: if signedIn()
+        && (request.auth.uid == uid || isAdmin() || isStaff());
+
+      allow create: if isAdmin()
+        || (
+          signedIn()
+          && request.auth.uid == uid
+          && (!("role" in request.resource.data)
+            || request.resource.data.role == "customer")
+          && !request.resource.data.keys().hasAny([
+            "adminStatus",
+            "driverDocId",
+            "restaurantId",
+            "points",
+            "balance",
+            "wallet",
+            "totalSpent",
+            "ordersCount"
+          ])
+        );
+
+      allow update: if isAdmin()
+        || (
+          signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasOnly([
+              "name",
+              "fullName",
+              "phone",
+              "avatar",
+              "addresses",
+              "defaultAddress",
+              "selectedAddress",
+              "latitude",
+              "longitude",
+              "fcmToken",
+              "lastSeen",
+              "language",
+              "updatedAt"
+            ])
+        );
+
+      allow delete: if isAdmin();
+
+      // FCM TOKENS — نظام إشعارات متعدد الأجهزة
+      match /fcm_tokens/{tokenId} {
+        allow read, delete: if signedIn()
+          && (request.auth.uid == uid || isAdmin());
+
+        allow create, update: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.token is string
+          && request.resource.data.token.size() > 100
+          && request.resource.data.token.size() < 500
+          && request.resource.data.appType in ["driver", "customer", "partner", "admin"]
+          && request.resource.data.platform in ["web", "android", "ios"]
+          && request.resource.data.deviceId is string
+          && request.resource.data.deviceId.size() > 10
+          && request.resource.data.status in ["active", "invalid", "revoked"];
+      }
+
+      // ADDRESSES — عناوين الزبون
+      match /addresses/{addressId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // =========================================
+    // ORDERS
+    // =========================================
+
+    match /orders/{orderId} {
+
+      // السائق يقرأ فقط: عرضاً موجهاً إليه، أو طلباً نشطاً معيّناً له.
+      // بعد التسليم/الإلغاء يفقد الوصول لبيانات الزبون (السجل المالي يُقرأ من /api/driver/history بلا بيانات شخصية).
+      allow read: if isAdmin()
+        || isStaff()
+        || (
+          signedIn()
+          && (
+            resource.data.uid == request.auth.uid
+            || resource.data.userId == request.auth.uid
+          )
+        )
+        || (
+          isPartner()
+          && ("restaurantId" in resource.data)
+          && resource.data.restaurantId == myRestaurantId()
+        )
+        || (
+          isDriver()
+          && (
+            (
+              resource.data.status == "searching_driver"
+              && resource.data.offeredTo == myDriverId()
+            )
+            || (
+              driverActiveStatus(resource.data.status)
+              && resource.data.driverId == myDriverId()
+            )
+          )
+        );
+
+      // إنشاء الطلبات عبر Worker أو الإدارة فقط
+      allow create: if isAdmin()
+        && validOrderType()
+        && validOrderPricing();
+
+      allow update: if isAdmin()
+        || (
+          signedIn()
+          && (
+            resource.data.uid == request.auth.uid
+            || resource.data.userId == request.auth.uid
+          )
+          && request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasOnly([
+              "review",
+              "rating",
+              "reviewedAt",
+              "updatedAt"
+            ])
+          && resource.data.status in ["delivered", "completed"]
+        )
+        // قبول السائق للطلب وتقدّم حالات التوصيل أصبحا عبر الخادم فقط (/api/driver/accept-order و /api/orders/update-status)
+        || rejectedOffer()
+        || releasedExpiredOffer()
+        || driverOrderLocationUpdate()
+        || staffRestaurantConfirmation()
+        || partnerOrderAction();
+
+      allow delete: if isAdmin();
+
+      function rejectedOffer() {
+        return myActiveDriver()
+          && resource.data.status == "searching_driver"
+          && resource.data.offeredTo == myDriverId()
+          && validLiveOffer()
+          && request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasOnly([
+              "rejectedBy",
+              "lastRejectReason",
+              "lastRejectNotes",
+              "updatedAt"
+            ])
+          && request.resource.data.rejectedBy is list;
+      }
+
+      function releasedExpiredOffer() {
+        return myActiveDriver()
+          && resource.data.status == "searching_driver"
+          && resource.data.offeredTo == myDriverId()
+          && offerExpiredOrMissing()
+          && request.resource.data.lastOfferResult == "expired"
+          && request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasOnly([
+              "offeredTo",
+              "offerExpiresAt",
+              "lastOfferResult",
+              "updatedAt"
+            ])
+          && request.resource.data.offeredTo == null;
+      }
+
+      // تتبع موقع السائق: فقط أثناء طلب نشط معيّن له
+      function driverOrderLocationUpdate() {
+        return myActiveDriver()
+          && resource.data.driverId == myDriverId()
+          && driverActiveStatus(resource.data.status)
+          && request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasOnly([
+              "driverLocation",
+              "driverLocationUpdatedAt",
+              "updatedAt"
+            ]);
+      }
+
+      // سجل أحداث الطلب: يكتبه الخادم فقط (حساب الخدمة يتجاوز القواعد)، ويقرؤه الأدمن والموظفون
+      match /events/{eventId} {
+        allow read: if isAdmin() || isStaff();
+        allow create, update, delete: if false;
+      }
+    }
+
+    // =========================================
+    // DRIVERS
+    // =========================================
+
+    match /drivers/{driverId} {
+
+      // الشريك يقرأ السائقين المتصلين لإرسال العروض. الوثائق الحساسة (الهوية) في drivers/{id}/private (للأدمن فقط).
+      allow read: if isAdmin()
+        || isStaff()
+        || isPartner()
+        || (isDriver() && myDriverId() == driverId);
+
+      allow create: if isAdmin();
+
+      allow update: if isAdmin()
+        || (
+          isDriver()
+          && myDriverId() == driverId
+          && (
+            // 1. التحديثات العادية (تتطلب أن يكون الحساب غير موقوف)
+            (
+              driverNotBlocked(driverId)
+              && request.resource.data.diff(resource.data)
+                .affectedKeys()
+                .hasOnly([
+                  "status",
+                  "lastHeartbeat",
+                  "location",
+                  "locationUpdatedAt",
+                  "currentOrderId",
+                  "currentRequestId",
+                  "updatedAt",
+                  "name",
+                  "phone",
+                  "image",
+                  "onBreak"
+                ])
+              && request.resource.data.status in [
+                "online",
+                "offline",
+                "online_busy"
+              ]
+              && (
+                request.resource.data.get("currentOrderId", null) == null
+                || (
+                  request.resource.data.currentOrderId is string
+                  && (
+                    request.resource.data.currentOrderId == resource.data.get("currentOrderId", null)
+                    || (
+                      exists(orderPath(request.resource.data.currentOrderId))
+                      && getAfter(
+                        orderPath(request.resource.data.currentOrderId)
+                      ).data.driverId == driverId
+                    )
+                  )
+                )
+              )
+            )
+            ||
+            // 2. السماح بإخفاء الإنذار فقط إذا كانت الحالة الحالية "warned"
+            (
+              resource.data.adminStatus == "warned"
+              && request.resource.data.diff(resource.data)
+                .affectedKeys()
+                .hasOnly(["adminStatus", "adminNotes", "updatedAt"])
+              && request.resource.data.adminStatus == "active"
+            )
+          )
+        );
+
+      allow delete: if isAdmin();
+
+      // وثائق السائق الخاصة (صورة البطاقة الوطنية...): للأدمن فقط
+      match /private/{docId} {
+        allow read, write: if isAdmin();
+      }
+
+      match /warnings/{warningId} {
+        allow read: if isAdmin()
+          || (isDriver() && myDriverId() == driverId);
+
+        allow create: if isAdmin()
+          && request.resource.data.issuedBy == request.auth.uid;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // =========================================
+    // POINT TRANSACTIONS
+    // =========================================
+
+    match /pointTransactions/{transactionId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    // =========================================
+    // DRIVER EARNINGS (كان بلا قاعدة فيُرفض كل شيء، حتى الأدمن)
+    // =========================================
+
+    match /driver_earnings/{earningId} {
+      allow read: if isAdmin()
+        || (isDriver() && resource.data.driverId == myDriverId());
+      allow create, update, delete: if isAdmin();
+    }
+
+    // =========================================
+    // REVIEWS (restaurant + driver)
+    // =========================================
+
+    function reviewOrderData(orderId) {
+      return get(orderPath(orderId)).data;
+    }
+
+    function ownsOrder(orderId) {
+      return signedIn()
+        && exists(orderPath(orderId))
+        && (
+          reviewOrderData(orderId).get('uid', null) == request.auth.uid
+          || reviewOrderData(orderId).get('userId', null) == request.auth.uid
+        );
+    }
+
+    function validReviewBase(orderId) {
+      let d = request.resource.data;
+      return ownsOrder(orderId)
+        && reviewOrderData(orderId).status in ['delivered', 'completed']
+        && d.orderId == orderId
+        && d.userId == request.auth.uid
+        && d.customerId == request.auth.uid
+        && d.rating is int
+        && d.rating >= 1
+        && d.rating <= 5
+        && d.feedback is string
+        && d.feedback.size() <= 300
+        && d.createdAt == request.time;
+    }
+
+    // معرّف المستند = orderId: تقييم واحد لكل طلب. الزبون لا يستطيع التعديل ولا الحذف.
+    match /driver_reviews/{reviewId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource == null && ownsOrder(reviewId))
+        || (resource != null && (
+          (isDriver() && resource.data.driverId == myDriverId())
+          || (signedIn() && resource.data.userId == request.auth.uid)
+        ));
+
+      allow create: if signedIn()
+        && validReviewBase(reviewId)
+        && request.resource.data.keys().hasOnly([
+          "orderId", "restaurantId", "driverId", "driverName",
+          "userId", "customerId", "customerName",
+          "rating", "feedback", "createdAt", "verified"
+        ])
+        && request.resource.data.driverId is string
+        && request.resource.data.driverId == reviewOrderData(reviewId).get('driverId', null);
+
+      allow update, delete: if isAdmin();
+    }
+
+    match /restaurant_reviews/{reviewId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource == null && ownsOrder(reviewId))
+        || (resource != null && (
+          (isPartner() && resource.data.restaurantId == myRestaurantId())
+          || (signedIn() && resource.data.userId == request.auth.uid)
+        ));
+
+      allow create: if signedIn()
+        && validReviewBase(reviewId)
+        && request.resource.data.keys().hasOnly([
+          "orderId", "restaurantId", "restaurantName",
+          "userId", "customerId", "customerName",
+          "rating", "feedback", "createdAt", "verified"
+        ])
+        && request.resource.data.restaurantId is string
+        && request.resource.data.restaurantId == reviewOrderData(reviewId).get('restaurantId', null);
+
+      allow update, delete: if isAdmin();
+    }
+
+    // =========================================
+    // DISPATCH LOGS
+    // =========================================
+
+    match /dispatch_logs/{logId} {
+      allow read: if isAdmin() || isStaff();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // =========================================
+    // RESTAURANTS & STORES
+    // =========================================
+
+    match /restaurants/{restaurantId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+
+      allow update: if isAdmin()
+        || partnerRestaurantUpdate(restaurantId);
+
+      match /menu/{productId} {
+        allow read: if true;
+        allow create, delete: if isAdmin();
+
+        allow update: if isAdmin()
+          || partnerProductToggle(restaurantId);
+      }
+
+      match /categories/{categoryId} {
+        allow read: if true;
+        allow create, update, delete: if isAdmin();
+      }
+    }
+
+    match /foodCategories/{categoryId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /stores/{storeId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+
+      match /products/{productId} {
+        allow read: if true;
+        allow create, update, delete: if isAdmin();
+      }
+    }
+
+    match /hypermarkets/{hypermarketId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /hypermarket_products/{productId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /shops/{shopId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+
+      match /products/{productId} {
+        allow read: if true;
+        allow create, update, delete: if isAdmin();
+      }
+    }
+
+    match /groceries/{groceryId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+
+      match /products/{productId} {
+        allow read: if true;
+        allow create, update, delete: if isAdmin();
+      }
+    }
+
+    match /paraBeauty/{storeId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+
+      match /products/{productId} {
+        allow read: if true;
+        allow create, update, delete: if isAdmin();
+      }
+    }
+
+    // =========================================
+    // BANNERS, OFFERS, COUPONS, SETTINGS, ZONES
+    // =========================================
+
+    match /banners/{bannerId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /offers/{offerId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /coupons/{couponId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // settings/services و settings/ordering: قراءة عامة (لا أسرار فيها)، والكتابة للأدمن فقط
+    match /settings/{settingId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /zones/{zoneId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // =========================================
+    // ADMIN NOTIFICATIONS
+    // =========================================
+
+    match /admin_notifications/{notifId} {
+      allow read: if isAdmin();
+
+      allow create: if isAdmin()
+        && request.resource.data.type is string
+        && request.resource.data.status is string;
+
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            "status",
+            "resolvedAt",
+            "pickedUpAtMs",
+            "readBy",
+            "warningIssued",
+            "warningId",
+            "warningReason",
+            "warningBy",
+            "warningByName",
+            "warningAt"
+          ]);
+
+      allow delete: if false;
+    }
+
+    // =========================================
+    // LOGS & AUDIT
+    // =========================================
+
+    match /sync_logs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /admin_audit/{logId} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // =========================================
+    // RESTAURANT-REQUESTED DRIVERS
+    // =========================================
+
+    function requestPath(requestId) {
+      return /databases/$(database)/documents/driver_requests/$(requestId);
+    }
+
+    function requestOfferPath(requestId, driverId) {
+      return /databases/$(database)/documents/driver_request_offers/$(requestId + "_" + driverId);
+    }
+
+    match /driver_requests/{requestId} {
+
+      allow read: if isAdmin()
+        || isStaff()
+        || (
+          isPartner()
+          && resource.data.restaurantId == myRestaurantId()
+        )
+        || (
+          isDriver()
+          && exists(requestOfferPath(requestId, myDriverId()))
+        );
+
+      allow create: if isPartner()
+        && request.resource.data.restaurantId == myRestaurantId()
+        && request.resource.data.source == "restaurant_phone"
+        && request.resource.data.status in ["pending", "offered"]
+        && request.resource.data.customerPhone is string
+        && request.resource.data.requestedCount is int
+        && request.resource.data.requestedCount >= 1
+        && request.resource.data.requestedCount <= 10
+        && request.resource.data.acceptedCount == 0
+        && request.resource.data.acceptedDriverIds.size() == 0;
+
+      allow update: if isAdmin()
+        || partnerRequestAction()
+        || driverRequestAccept(requestId);
+
+      allow delete: if isAdmin();
+
+      function partnerRequestAction() {
+        let r = resource.data;
+        let d = request.resource.data;
+        let changed = d.diff(r).affectedKeys();
+
+        return isPartner()
+          && r.restaurantId == myRestaurantId()
+          && (
+            (
+              r.status in [
+                "pending",
+                "offered",
+                "partially_accepted",
+                "accepted"
+              ]
+              && d.status == "cancelled"
+              && changed.hasOnly([
+                "status",
+                "cancelledAt",
+                "cancelledBy",
+                "cancelReason",
+                "updatedAt"
+              ])
+            )
+            || (
+              r.status == "pending"
+              && d.status == "offered"
+              && changed.hasOnly([
+                "status",
+                "lastSearchAt",
+                "updatedAt"
+              ])
+            )
+            || (
+              r.status == "accepted"
+              && d.status == "completed"
+              && changed.hasOnly([
+                "status",
+                "completedAt",
+                "updatedAt"
+              ])
+            )
+          );
+      }
+
+      function driverRequestAccept(requestId) {
+        let r = resource.data;
+        let d = request.resource.data;
+
+        return isDriver()
+          && myActiveDriver()
+          && exists(requestOfferPath(requestId, myDriverId()))
+          && get(requestOfferPath(requestId, myDriverId())).data.status == "offered"
+          && getAfter(requestOfferPath(requestId, myDriverId())).data.status == "accepted"
+          && r.status in ["offered", "partially_accepted"]
+          && d.diff(r).affectedKeys().hasOnly([
+            "status",
+            "acceptedCount",
+            "acceptedDriverIds",
+            "updatedAt"
+          ])
+          && d.acceptedCount == r.acceptedCount + 1
+          && d.acceptedCount <= r.requestedCount
+          && d.acceptedDriverIds.size() == r.acceptedDriverIds.size() + 1
+          && myDriverId() in d.acceptedDriverIds
+          && d.status == (
+            d.acceptedCount == r.requestedCount
+              ? "accepted"
+              : "partially_accepted"
+          );
+      }
+    }
+
+    match /driver_request_offers/{offerId} {
+
+      allow read: if isAdmin()
+        || isStaff()
+        || (
+          isDriver()
+          && resource.data.driverId == myDriverId()
+        )
+        || (
+          isPartner()
+          && resource.data.restaurantId == myRestaurantId()
+        );
+
+      allow create: if isPartner()
+        && request.resource.data.restaurantId == myRestaurantId()
+        && request.resource.data.source == "restaurant_phone"
+        && request.resource.data.status == "offered"
+        && offerId == request.resource.data.requestId + "_" + request.resource.data.driverId
+        && getAfter(
+          requestPath(request.resource.data.requestId)
+        ).data.restaurantId == myRestaurantId();
+
+      allow update: if isAdmin()
+        || driverOfferResponse()
+        || partnerOfferAction();
+
+      allow delete: if isAdmin();
+
+      function driverOfferResponse() {
+        let r = resource.data;
+        let d = request.resource.data;
+        let changed = d.diff(r).affectedKeys();
+
+        return isDriver()
+          && r.driverId == myDriverId()
+          && driverNotBlocked(myDriverId())
+          && (
+            (
+              r.status == "offered"
+              && request.time <= r.expiresAt
+              && d.status == "accepted"
+              && changed.hasOnly([
+                "status",
+                "acceptedAt",
+                "updatedAt"
+              ])
+              && getAfter(
+                driverPath(myDriverId())
+              ).data.currentRequestId == r.requestId
+            )
+            || (
+              r.status == "offered"
+              && d.status == "rejected"
+              && changed.hasOnly([
+                "status",
+                "rejectedAt",
+                "updatedAt"
+              ])
+            )
+            || (
+              r.status == "offered"
+              && request.time > r.expiresAt
+              && d.status == "expired"
+              && changed.hasOnly([
+                "status",
+                "updatedAt"
+              ])
+            )
+            || (
+              r.status == "accepted"
+              && d.status == "completed"
+              && changed.hasOnly([
+                "status",
+                "completedAt",
+                "updatedAt"
+              ])
+            )
+          );
+      }
+
+      function partnerOfferAction() {
+        let r = resource.data;
+        let d = request.resource.data;
+        let changed = d.diff(r).affectedKeys();
+
+        return isPartner()
+          && r.restaurantId == myRestaurantId()
+          && (
+            (
+              r.status == "offered"
+              && request.time > r.expiresAt
+              && d.status == "expired"
+              && changed.hasOnly([
+                "status",
+                "updatedAt"
+              ])
+            )
+            || (
+              r.status in ["offered", "accepted"]
+              && d.status == "cancelled"
+              && changed.hasOnly([
+                "status",
+                "cancelledAt",
+                "updatedAt"
+              ])
+            )
+          );
+      }
+    }
+
+    // =========================================
+    // DEFAULT DENY
+    // =========================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

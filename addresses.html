@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>عناويني - Blink</title>
+    <script src="core.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="addresses.css?v=2">
+</head>
+<body>
+    <main class="map-area">
+        <div id="mapContainer"></div>
+        <div class="center-pin"><div class="pin-icon"><i data-lucide="map-pin"></i></div><div class="pin-shadow"></div></div>
+        <button class="map-btn floating-close-btn" onclick="history.back()" data-label="close"><i data-lucide="x"></i></button>
+        <button class="map-btn locate-btn" id="locateBtn" data-label="mine"><i data-lucide="crosshair"></i></button>
+    </main>
+
+    <section class="bottom-sheet" id="bottomSheet">
+        <button class="sheet-handle" id="sheetHandle" aria-label="↕"></button>
+        <div class="sheet-content">
+            <h2 class="sheet-title" data-t="title"></h2>
+            <div class="location-option" onclick="useCurrentLocation()" role="button" tabindex="0">
+                <div class="loc-icon"><i data-lucide="navigation"></i></div>
+                <div class="loc-details"><strong id="currentLabel"></strong><span id="currentAddressText" aria-live="polite"></span></div>
+                <i data-lucide="chevron-left" class="loc-arrow"></i>
+            </div>
+            <div class="divider-line"></div>
+            <div id="addressesList" class="addresses-list-sheet"></div>
+            <button id="addAddressBtn" class="btn-add-address"><i data-lucide="plus"></i><span data-t="add"></span></button>
+        </div>
+    </section>
+
+    <div id="addressModal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 id="modalTitle"></h2>
+                <button class="header-btn" onclick="closeAddressModal()" data-label="close"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="search-bar">
+                    <input type="search" id="addressSearchInput" data-ph="searchPh" autocomplete="off" enterkeyhint="search">
+                    <button type="button" class="search-go-btn" id="searchGoBtn" data-label="search"><i data-lucide="search"></i></button>
+                    <div id="searchSuggestions" class="search-suggestions hidden"></div>
+                </div>
+                <div class="map-wrapper">
+                    <div id="mapPicker"></div>
+                    <button type="button" class="map-btn gps-btn" id="gpsBtn" data-label="mine"><i data-lucide="crosshair"></i></button>
+                </div>
+                <p class="map-hint" data-t="hint"></p>
+                <div class="type-tabs">
+                    <button type="button" class="type-tab active" data-type="home"><i data-lucide="home"></i><span data-t="home"></span></button>
+                    <button type="button" class="type-tab" data-type="work"><i data-lucide="briefcase"></i><span data-t="work"></span></button>
+                    <button type="button" class="type-tab" data-type="other"><i data-lucide="map-pin"></i><span data-t="other"></span></button>
+                </div>
+                <div class="form-group"><label for="addressInput" data-t="full"></label><input type="text" id="addressInput" required></div>
+                <div class="form-group"><label for="detailsInput" data-t="details"></label><input type="text" id="detailsInput"></div>
+                <div class="form-group"><label for="phoneInput" data-t="phone"></label><input type="tel" id="phoneInput" placeholder="06XXXXXXXX"></div>
+                <label class="switch-row"><span data-t="def"></span><input type="checkbox" id="defaultToggle"></label>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="closeAddressModal()" data-t="cancel"></button>
+                <button type="button" class="btn btn-primary" id="saveAddressBtn" data-t="save"></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container"></div>
+    <script type="module" src="addresses.js?v=2"></script>
+</body>
+</html>

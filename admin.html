@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Quickly - Admin</title>
+
+<!-- Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<!-- Leaflet Map -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<!-- Fonts: Cairo (ar) + Inter (fr/en) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="admin.css?v=6">
+</head>
+<body>
+
+<div id="appLoader" class="app-loader" role="status">
+    <div class="loader-rings"><span></span><span></span><span></span></div>
+    <p>جاري التحميل...</p>
+</div>
+
+<div id="toastContainer" class="toast-container" role="status" aria-live="polite"></div>
+
+<!-- LOGIN SCREEN -->
+<div id="unauthorizedScreen" class="unauthorized-screen hidden">
+    <div class="auth-card">
+        <div class="auth-brand">
+            <div class="brand-orb"><i data-lucide="zap"></i></div>
+            <h1>Quickly</h1>
+            <p>Admin Panel</p>
+        </div>
+        <form id="adminLoginForm">
+            <div class="form-group floating">
+                <input type="email" id="loginEmail" placeholder=" " autocomplete="username" required>
+                <label for="loginEmail">البريد الإلكتروني</label>
+                <i data-lucide="mail" class="input-icon"></i>
+            </div>
+            <div class="form-group floating">
+                <input type="password" id="loginPassword" placeholder=" " autocomplete="current-password" required>
+                <label for="loginPassword">كلمة المرور</label>
+                <i data-lucide="lock" class="input-icon"></i>
+            </div>
+            <button type="submit" class="btn-primary btn-lg w-100">
+                <i data-lucide="shield-check"></i> تسجيل الدخول
+            </button>
+        </form>
+        <a href="#" id="forgotPasswordLink" class="auth-link">نسيت كلمة المرور؟</a>
+        <div id="loginError" class="error-msg hidden" role="alert"></div>
+    </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="adminApp" class="admin-app hidden">
+
+<aside class="sidebar" id="sidebar" aria-label="القائمة الرئيسية">
+    <div class="brand">
+        <div class="brand-logo"><i data-lucide="zap"></i></div>
+        <div class="brand-title">
+            <h2>Quickly</h2>
+            <span>Admin Panel</span>
+        </div>
+        <div class="brand-status"><span class="pulse-dot"></span></div>
+        <button type="button" class="sidebar-close" id="sidebarClose" aria-label="إغلاق القائمة"><i data-lucide="x"></i></button>
+    </div>
+
+    <nav class="nav-menu">
+        <div class="nav-group-title">الرئيسية</div>
+        <button class="nav-item active" data-tab="dashboard"><i data-lucide="layout-dashboard"></i><span>مركز القيادة</span></button>
+
+        <div class="nav-group-title">الأقسام</div>
+        <button class="nav-item" data-tab="restaurants"><i data-lucide="utensils"></i><span>المطاعم</span><span class="nav-badge" id="badgeRestaurants">0</span></button>
+        <button class="nav-item" data-tab="shops"><i data-lucide="shopping-bag"></i><span>المتاجر</span><span class="nav-badge" id="badgeShops">0</span></button>
+        <button class="nav-item" data-tab="groceries"><i data-lucide="shopping-cart"></i><span>الهايبرماركت</span></button>
+        <button class="nav-item" data-tab="parapharmacy"><i data-lucide="heart-pulse"></i><span>Para & Beauty</span></button>
+        <button class="nav-item" data-tab="package"><i data-lucide="package"></i><span>الطرود</span></button>
+
+        <div class="nav-group-title">الأسطول</div>
+        <button class="nav-item" data-tab="drivers"><i data-lucide="bike"></i><span>السائقون</span><span class="nav-badge danger" id="pendingDriversBadge">0</span></button>
+        <button class="nav-item" data-tab="top-drivers"><i data-lucide="trophy"></i><span>لوحة الشرف</span></button>
+        <button class="nav-item" data-tab="driver-map"><i data-lucide="map-pin"></i><span>الخريطة</span></button>
+        <button class="nav-item" data-tab="reviews"><i data-lucide="star"></i><span>التقييمات</span></button>
+        <button class="nav-item" data-tab="earnings"><i data-lucide="wallet"></i><span>الأرباح والدفعات</span></button>
+        <button class="nav-item" data-tab="analytics"><i data-lucide="trending-up"></i><span>التحليلات</span></button>
+
+        <div class="nav-group-title">العمليات</div>
+       <button class="nav-item" data-tab="orders"><i data-lucide="receipt"></i><span>الطلبات</span><span class="nav-badge danger" id="pendingOrdersBadge">0</span></button>
+
+<!-- ⬇️ إضافة: زر Blink Dispatch -->
+<button class="nav-item" data-tab="dispatch"><i data-lucide="route"></i><span>Blink Dispatch</span><span class="nav-badge danger" id="dispatchPendingBadge">0</span></button>
+<!-- ⬆️ نهاية الإضافة -->
+
+<button class="nav-item" data-tab="offers"><i data-lucide="megaphone"></i><span>العروض</span></button>
+        <button class="nav-item" data-tab="coupons"><i data-lucide="ticket-percent"></i><span>الكوبونات</span></button>
+        <button class="nav-item" data-tab="zones"><i data-lucide="map"></i><span>مناطق التوصيل</span></button>
+
+        <div class="nav-group-title">النظام</div>
+        <button class="nav-item" data-tab="status"><i data-lucide="server"></i><span>حالة الخدمات</span></button>
+        <button class="nav-item" data-tab="reports"><i data-lucide="bar-chart-3"></i><span>التقارير</span></button>
+
+        <button class="nav-item" data-tab="audit"><i data-lucide="clipboard-list"></i><span>سجل الإجراءات</span></button>
+        <button class="nav-item" data-tab="settings"><i data-lucide="settings"></i><span>الإعدادات</span></button>
+        </nav>
+
+    <div class="sidebar-footer">
+        <div class="admin-chip">
+            <div class="admin-avatar"><i data-lucide="user"></i></div>
+            <div class="admin-info">
+                <strong id="adminNameDisplay">المسؤول</strong>
+                <small id="adminEmailDisplay">admin@onecall.ma</small>
+            </div>
+        </div>
+        <button id="logoutBtn" class="btn-icon-logout" title="خروج" aria-label="خروج"><i data-lucide="log-out"></i></button>
+    </div>
+</aside>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<div class="main-wrapper">
+
+<header class="top-header">
+    <button class="mobile-toggle" id="mobileToggle" aria-label="القائمة" aria-controls="sidebar" aria-expanded="false"><i data-lucide="menu"></i></button>
+    <div class="header-brand"><div class="brand-logo"><i data-lucide="zap"></i></div><span>Quickly</span></div>
+
+    <div class="breadcrumb" id="breadcrumb">
+        <i data-lucide="layout-dashboard"></i>
+        <span>مركز القيادة</span>
+    </div>
+
+    <div class="global-search">
+        <i data-lucide="search"></i>
+        <input type="text" id="globalSearchInput" placeholder="بحث..." aria-label="بحث">
+        <div id="searchResultsDropdown" class="search-results-dropdown hidden"></div>
+    </div>
+
+<div class="header-actions">
+    <div class="notif-wrap">
+        <button class="header-btn" id="adminNotifBtn" aria-label="الإشعارات" title="الإشعارات">
+            <i data-lucide="bell"></i>
+            <span class="notif-count hidden" id="adminNotifBadge">0</span>
+        </button>
+        <div class="notif-panel hidden" id="adminNotifPanel">
+            <div class="notif-panel-head">
+                <strong>الإشعارات</strong>
+                <button type="button" class="btn-sm btn-outline" id="adminNotifReadAll">تحديد الكل كمقروء</button>
+            </div>
+            <div id="adminNotifList" class="notif-list"></div>
+        </div>
+    </div>
+    
+    <button class="header-btn" id="refreshBtn" onclick="refreshDashboard()" title="تحديث" aria-label="تحديث"><i data-lucide="refresh-cw"></i></button>
+
+    <div class="header-user"><span class="pulse-dot"></span><span>Live</span></div>
+</div>
+</header>
+
+<main class="content-area">
+
+<!-- DASHBOARD -->
+<section id="tab-dashboard" class="tab-pane active">
+    <div class="page-hero">
+        <div><h1>مركز القيادة</h1><p>نظرة شاملة على أداء النظام</p></div>
+        <div class="hero-actions">
+            <button class="btn-outline btn-sm" onclick="refreshDashboard()"><i data-lucide="refresh-cw"></i> تحديث</button>
+            <button class="btn-primary btn-sm" onclick="exportOrdersCSV()"><i data-lucide="download"></i> تصدير</button>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card"><div class="stat-head"><span class="stat-label">مبيعات اليوم</span></div><div class="stat-value" id="statTodaySales">0.00 د.م</div><div class="stat-foot"><i data-lucide="coins"></i> اليوم</div></div>
+        <div class="stat-card"><div class="stat-head"><span class="stat-label">طلبات اليوم</span></div><div class="stat-value" id="statTodayOrders">0</div><div class="stat-foot"><i data-lucide="receipt"></i> طلب</div></div>
+        <div class="stat-card"><div class="stat-head"><span class="stat-label">الطلبات النشطة</span></div><div class="stat-value" id="statActiveOrders">0</div><div class="stat-foot"><i data-lucide="loader"></i> قيد التنفيذ</div></div>
+        <div class="stat-card"><div class="stat-head"><span class="stat-label">السائقون</span></div><div class="stat-value" id="statOnlineDrivers">0</div><div class="stat-foot"><i data-lucide="bike"></i> متصلون</div></div>
+        <div class="stat-card"><div class="stat-head"><span class="stat-label">المطاعم</span></div><div class="stat-value" id="statTotalRestaurants">0</div><div class="stat-foot"><i data-lucide="utensils"></i> مسجل</div></div>
+        <div class="stat-card"><div class="stat-head"><span class="stat-label">المتاجر</span></div><div class="stat-value" id="statActiveStores">0</div><div class="stat-foot"><i data-lucide="shopping-bag"></i> نشط</div></div>
+    </div>
+
+    <div class="card-box">
+        <div class="card-header"><h3>نشاط الطلبات (24 ساعة)</h3></div>
+        <div class="chart-container-lg"><canvas id="ordersMiniChart"></canvas></div>
+    </div>
+
+    <div class="card-box">
+        <div class="card-header">
+            <h3>أحدث الطلبات</h3>
+            <button class="btn-sm btn-outline" onclick="switchTab('orders')">عرض الكل</button>
+        </div>
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead><tr><th>الطلب</th><th>العميل</th><th>المتجر</th><th>المبلغ</th><th>الحالة</th></tr></thead>
+                <tbody id="dashRecentOrdersTable"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- RESTAURANTS -->
+<section id="tab-restaurants" class="tab-pane">
+    <div class="page-hero">
+        <div><h1>إدارة المطاعم</h1></div>
+        <div class="hero-actions">
+            <button class="btn-secondary" onclick="openCreatePartnerAuthModal()"><i data-lucide="key"></i> إنشاء حساب شريك</button>
+            <button class="btn-primary" onclick="openAddRestaurantModal()"><i data-lucide="plus"></i> إضافة مطعم</button>
+        </div>
+    </div>
+    <div class="toolbar-advanced">
+        <div class="search-box"><i data-lucide="search"></i><input type="text" id="searchRestaurantInput" placeholder="بحث..." aria-label="بحث"></div>
+    </div>
+    <div class="card-box"><div class="table-responsive">
+        <table class="custom-table">
+            <thead><tr><th>المطعم</th><th>التصنيف</th><th>الهاتف</th><th>التوصيل</th><th>التقييم</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+            <tbody id="restaurantsTableBody"></tbody>
+        </table>
+    </div></div>
+</section>
+
+<!-- SHOPS -->
+<section id="tab-shops" class="tab-pane">
+    <div class="page-hero">
+        <div><h1>المتاجر</h1><p>بوتيكات فردية</p></div>
+        <button class="btn-primary" onclick="openAddStoreModal('shops')"><i data-lucide="plus"></i> إضافة متجر</button>
+    </div>
+    <div class="category-tabs">
+        <button class="cat-tab active" data-cat="all">الكل</button>
+        <button class="cat-tab" data-cat="Fashion">أزياء</button>
+        <button class="cat-tab" data-cat="Electronics">إلكترونيات</button>
+        <button class="cat-tab" data-cat="Perfume">عطور</button>
+        <button class="cat-tab" data-cat="Accessories">إكسسوارات</button>
+    </div>
+    <div class="card-box"><div class="table-responsive">
+        <table class="custom-table">
+            <thead><tr><th>المتجر</th><th>الفئة</th><th>الهاتف</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+            <tbody id="shopsTableBody"></tbody>
+        </table>
+    </div></div>
+</section>
+
+<!-- GROCERIES -->
+<section id="tab-groceries" class="tab-pane">
+    <div class="page-hero hero-hyper">
+        <div><h1>الهايبرماركت</h1><p>سلاسل كبرى مع جلب تلقائي</p></div>
+        <button class="btn-primary" onclick="openAddHypermarketModal()"><i data-lucide="plus"></i> إضافة سلسلة</button>
+    </div>
+    <div class="stats-grid">
+        <div class="stat-card"><div class="stat-head"><span class="stat-label">السلاسل</span></div><div class="stat-value" id="hyperChainsCount">0</div></div>
+        <div class="stat-card"><div class="stat-head"><span class="stat-label">المنتجات</span></div><div class="stat-value" id="hyperProductsTotal">0</div></div>
+        <div class="stat-card"><div class="stat-head"><span class="stat-label">آخر مزامنة</span></div><div class="stat-value" id="hyperLastSync">—</div></div>
+    </div>
+    <div class="hyper-grid" id="hyperGrid"></div>
+    <div class="card-box">
+        <div class="card-header">
+            <h3>المنتجات المُجلبة</h3>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <div class="category-tabs" style="margin:0;">
+                    <button class="cat-tab active" data-hyper-filter="pending_review" onclick="setHyperProductsFilter('pending_review')">قيد المراجعة</button>
+                    <button class="cat-tab" data-hyper-filter="approved" onclick="setHyperProductsFilter('approved')">معتمد</button>
+                    <button class="cat-tab" data-hyper-filter="rejected" onclick="setHyperProductsFilter('rejected')">مرفوض</button>
+                    <button class="cat-tab" data-hyper-filter="all" onclick="setHyperProductsFilter('all')">الكل</button>
+                </div>
+                <div class="search-box small"><i data-lucide="search"></i><input type="text" id="searchHyperProduct" placeholder="بحث منتج..." aria-label="بحث منتج"></div>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead><tr><th>المنتج</th><th>السلسلة</th><th>المعرّف</th><th>السعر</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+                <tbody id="hyperProductsTableBody"><tr><td colspan="6" class="text-center empty-state"><p>لا توجد منتجات.</p></td></tr></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- PARA -->
+<section id="tab-parapharmacy" class="tab-pane">
+    <div class="page-hero">
+        <div><h1>Para & Beauty</h1></div>
+        <button class="btn-primary" onclick="openAddStoreModal('parapharmacy')"><i data-lucide="plus"></i> إضافة</button>
+    </div>
+    <div class="card-box"><div class="table-responsive">
+        <table class="custom-table">
+            <thead><tr><th>المتجر</th><th>الفئة</th><th>الهاتف</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+            <tbody id="paraTableBody"></tbody>
+        </table>
+    </div></div>
+</section>
+
+<!-- PACKAGES -->
+<section id="tab-package" class="tab-pane">
+    <div class="page-hero"><div><h1>الطرود</h1></div></div>
+    <div class="card-box"><div class="table-responsive">
+        <table class="custom-table">
+            <thead><tr><th>#</th><th>المرسل/المستلم</th><th>السائق</th><th>السعر</th><th>الحالة</th><th>إجراء</th></tr></thead>
+            <tbody id="packagesTableBody"></tbody>
+        </table>
+    </div></div>
+</section>
+
+<!-- DRIVERS -->
+<section id="tab-drivers" class="tab-pane">
+    <div class="page-hero">
+        <div><h1>إدارة السائقين</h1></div>
+        <div class="hero-actions">
+            <button class="btn-secondary" onclick="openCreateAuthModal()"><i data-lucide="key"></i> إنشاء حساب</button>
+            <button class="btn-primary" onclick="openAddDriverModal()"><i data-lucide="user-plus"></i> إضافة سائق</button>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card"><div class="stat-icon"><i data-lucide="users"></i></div><div class="stat-data"><h3>الإجمالي</h3><span class="stat-value" id="drvStatTotal">0</span></div></div>
+        <div class="stat-card"><div class="stat-icon"><i data-lucide="wifi"></i></div><div class="stat-data"><h3>متصلون</h3><span class="stat-value" id="drvStatOnline">0</span></div></div>
+        <div class="stat-card"><div class="stat-icon"><i data-lucide="circle-check"></i></div><div class="stat-data"><h3>متاحون</h3><span class="stat-value" id="drvStatAvailable">0</span></div></div>
+        <div class="stat-card"><div class="stat-icon"><i data-lucide="truck"></i></div><div class="stat-data"><h3>مشغولون</h3><span class="stat-value" id="drvStatBusy">0</span></div></div>
+        <div class="stat-card"><div class="stat-icon"><i data-lucide="power"></i></div><div class="stat-data"><h3>غير متصلين</h3><span class="stat-value" id="drvStatOffline">0</span></div></div>
+        <div class="stat-card"><div class="stat-icon"><i data-lucide="ban"></i></div><div class="stat-data"><h3>موقوفون</h3><span class="stat-value" id="drvStatSuspended">0</span></div></div>
+    </div>
+
+    <div class="filter-bar">
+        <div class="search-box"><i data-lucide="search"></i><input type="text" id="searchDriverInput" placeholder="بحث..." aria-label="بحث"></div>
+        <select id="filterDriverStatus" class="filter-select" aria-label="الحالة">
+            <option value="all">كل الحالات</option>
+            <option value="online_available">متاح</option>
+            <option value="online_busy">مشغول</option>
+            <option value="offline">غير متصل</option>
+            <option value="suspended">موقوف</option>
+        </select>
+        <select id="filterDriverVerification" class="filter-select" aria-label="التوثيق">
+            <option value="all">التوثيق</option>
+            <option value="verified">موثّق</option>
+            <option value="pending">قيد المراجعة</option>
+        </select>
+    </div>
+
+    <div class="card-box">
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead><tr><th>السائق</th><th>ID</th><th>الهاتف</th><th>المركبة</th><th>الحالة</th><th>التوثيق</th><th>التقييم</th><th>إجراءات</th></tr></thead>
+                <tbody id="driversTableBody"></tbody>
+            </table>
+        </div>
+        <div id="driversPagination"></div>
+    </div>
+</section>
+
+<!-- TOP DRIVERS -->
+<section id="tab-top-drivers" class="tab-pane">
+    <div class="page-hero">
+        <div><h1>لوحة الشرف</h1></div>
+        <div class="leaderboard-tabs">
+            <button class="lb-tab active" data-period="week">أسبوع</button>
+            <button class="lb-tab" data-period="month">شهر</button>
+            <button class="lb-tab" data-period="all">الكل</button>
+        </div>
+    </div>
+    <div class="podium-container" id="podiumContainer"></div>
+</section>
+
+<!-- MAP -->
+<section id="tab-driver-map" class="tab-pane">
+    <div class="page-hero"><div><h1>الخريطة الحية</h1></div></div>
+    <div class="card-box" style="padding:0;"><div id="driversMap"></div></div>
+</section>
+
+<!-- REVIEWS -->
+<section id="tab-reviews" class="tab-pane">
+    <div class="page-hero"><div><h1>التقييمات</h1></div></div>
+    <div class="card-box"><div class="table-responsive">
+        <table class="custom-table">
+            <thead><tr><th>التاريخ</th><th>السائق</th><th>العميل</th><th>التقييم</th><th>التعليق</th></tr></thead>
+            <tbody id="reviewsTableBody"></tbody>
+        </table>
+    </div></div>
+</section>
+
+<!-- ORDERS -->
+<section id="tab-orders" class="tab-pane">
+    <div class="page-hero">
+        <div><h1>الطلبات</h1><p>متابعة وتحديث حالات الطلبات</p></div>
+        <div class="hero-actions">
+            <button class="btn-primary btn-sm" onclick="autoAssignAllPending()"><i data-lucide="zap"></i> تعيين تلقائي للكل</button>
+            <button class="btn-outline btn-sm" onclick="exportOrdersCSV()"><i data-lucide="download"></i> تصدير CSV</button>
+        </div>
+    </div>
+    <div class="toolbar-advanced">
+        <div class="search-box"><i data-lucide="search"></i><input type="text" id="searchOrderInput" placeholder="بحث برقم الطلب أو اسم العميل..." aria-label="بحث"></div>
+        <select id="filterOrderStatus" class="filter-select" aria-label="الحالة">
+            <option value="all">كل الحالات</option>
+            <option value="pending">معلق</option>
+            <option value="confirmed">مؤكد</option>
+            <option value="preparing">قيد التحضير</option>
+            <option value="ready">جاهز</option>
+            <option value="assigned">معين</option>
+            <option value="accepted">مقبول</option>
+            <option value="picked_up">مستلم</option>
+            <option value="on_the_way">في الطريق</option>
+            <option value="delivered">مكتمل</option>
+            <option value="cancelled">ملغي</option>
+        </select>
+    </div>
+    <div class="card-box">
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead><tr><th>#</th><th>العميل</th><th>المتجر</th><th>السائق</th><th>المبلغ</th><th>الحالة</th><th>التاريخ</th><th>إجراءات</th></tr></thead>
+                <tbody id="ordersTableBody"><tr><td colspan="8" class="text-center">جاري التحميل...</td></tr></tbody>
+            </table>
+        </div>
+        <div id="ordersPagination"></div>
+    </div>
+</section>
+<!-- ═══════════════════════════════════════════════════════
+     BLINK DISPATCH
+═══════════════════════════════════════════════════════ -->
+<section id="tab-dispatch" class="tab-pane">
+    <div class="page-hero">
+        <div><h1>Blink Dispatch</h1><p>مركز إدارة وتوزيع الطلبات على السائقين</p></div>
+        <div class="hero-actions">
+            <button class="btn-primary" onclick="openExternalOrderModal()"><i data-lucide="plus-circle"></i> طلب خارجي جديد</button>
+            <button class="btn-outline" onclick="runDispatchCycle()"><i data-lucide="refresh-cw"></i> تشغيل التوزيع</button>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+        <div class="stat-card"><div class="stat-head"><span class="stat-label">في الانتظار</span></div><div class="stat-value" id="dispatchPendingCount">0</div><div class="stat-foot"><i data-lucide="clock"></i> طلب</div></div>
+        <div class="stat-card"><div class="stat-head"><span class="stat-label">قيد التوزيع</span></div><div class="stat-value" id="dispatchSearchingCount">0</div><div class="stat-foot"><i data-lucide="loader"></i> طلب</div></div>
+        <div class="stat-card"><div class="stat-head"><span class="stat-label">معينة</span></div><div class="stat-value" id="dispatchAssignedCount">0</div><div class="stat-foot"><i data-lucide="bike"></i> طلب</div></div>
+        <div class="stat-card"><div class="stat-head"><span class="stat-label">خارجية</span></div><div class="stat-value" id="dispatchExternalCount">0</div><div class="stat-foot"><i data-lucide="package"></i> طلب</div></div>
+    </div>
+
+    <!-- Map + Quick Summary -->
+    <div class="dashboard-grid">
+        <div class="card-box">
+            <div class="card-header">
+                <h3>خريطة التوزيع الحية</h3>
+                <span style="font-size:12px; color:var(--text-muted);" id="dispatchMapLegend">—</span>
+            </div>
+            <div id="dispatchMap" style="height: 420px; border-radius: 8px; overflow: hidden;"></div>
+        </div>
+
+        <div class="card-box">
+            <div class="card-header"><h3>ملخص سريع</h3></div>
+            <div style="padding: 16px;">
+                <div class="detail-row"><span>سائقون متاحون:</span><strong id="dispatchAvailableDrivers">0</strong></div>
+                <div class="detail-row"><span>سائقون مشغولون:</span><strong id="dispatchBusyDrivers">0</strong></div>
+                <div class="detail-row"><span>عروض منتهية:</span><strong id="dispatchStaleOffers">0</strong></div>
+                <div class="detail-row"><span>طلبات متعثرة:</span><strong id="dispatchStuckOrders">0</strong></div>
+                <button class="btn-outline btn-sm w-100 mt-2" onclick="cleanAllStaleOffers()"><i data-lucide="eraser"></i> تنظيف العروض المنتهية</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dispatch Table -->
+    <div class="card-box">
+        <div class="card-header">
+            <h3>قائمة التوزيع</h3>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <div class="search-box"><i data-lucide="search"></i><input type="text" id="dispatchSearchInput" placeholder="بحث برقم الطلب أو اسم العميل..."></div>
+                <select id="dispatchFilterStatus" class="filter-select">
+                    <option value="active">الطلبات النشطة</option>
+                    <option value="pending">في الانتظار</option>
+                    <option value="searching_driver">قيد التوزيع</option>
+                    <option value="assigned">معينة</option>
+                    <option value="external">خارجية فقط</option>
+                    <option value="all">كل الطلبات</option>
+                </select>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>العميل</th>
+                        <th>المصدر</th>
+                        <th>الوجهة</th>
+                        <th>الحالة</th>
+                        <th>السائق</th>
+                        <th>محاولات</th>
+                        <th>التاريخ</th>
+                        <th>إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody id="dispatchTableBody">
+                    <tr><td colspan="9" class="text-center">جاري التحميل...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+<!-- ═══════════════════════════════════════════════════════ -->
+
+<!-- OFFERS -->
+<section id="tab-offers" class="tab-pane">
+    <div class="page-hero">
+        <div><h1>العروض والبانرز</h1></div>
+        <div class="hero-actions">
+            <button class="btn-primary" onclick="openOfferModal()"><i data-lucide="plus"></i> عرض</button>
+            <button class="btn-secondary" onclick="openBannerModal()"><i data-lucide="image-plus"></i> بانر</button>
+        </div>
+    </div>
+    <h3 class="section-title">العروض</h3>
+    <div class="card-box"><div class="table-responsive">
+        <table class="custom-table">
+            <thead><tr><th>الصورة</th><th>العنوان</th><th>المطعم</th><th>الثمن</th><th>إجراء</th></tr></thead>
+            <tbody id="offersTableBody"></tbody>
+        </table>
+    </div></div>
+    <h3 class="section-title">البانرز</h3>
+    <div class="card-box"><div class="table-responsive">
+        <table class="custom-table">
+            <thead><tr><th>الصورة</th><th>العنوان</th><th>إجراء</th></tr></thead>
+            <tbody id="bannersTableBody"></tbody>
+        </table>
+    </div></div>
+</section>
+
+<!-- COUPONS -->
+<section id="tab-coupons" class="tab-pane">
+    <div class="page-hero">
+        <div><h1>الكوبونات</h1></div>
+        <button class="btn-primary" onclick="openCouponModal()"><i data-lucide="plus"></i> كوبون</button>
+    </div>
+    <div class="card-box"><div class="table-responsive">
+        <table class="custom-table">
+            <thead><tr><th>الكود</th><th>القيمة</th><th>الاستخدام</th><th>إجراء</th></tr></thead>
+            <tbody id="couponsTableBody"></tbody>
+        </table>
+    </div></div>
+</section>
+
+<!-- ZONES -->
+<section id="tab-zones" class="tab-pane">
+    
+    <!-- قواعد الطلب والتوصيل: يتحكم بها الأدمن، ويطبّقها الخادم عند إنشاء كل طلب -->
+    <div class="card-box" style="padding:18px; margin-bottom:18px;">
+        <h3 style="margin-bottom:4px;">قواعد الطلب والتوصيل</h3>
+        <p style="color:var(--text-muted); font-size:13px; margin-bottom:14px;">تُطبَّق من الخادم على كل طلب جديد. اترك الحد الأدنى 0 وأقصى مسافة 0 لتعطيلهما.</p>
+        <form id="orderingForm">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px;">
+                <div class="form-group"><label for="ordMinOrder">الحد الأدنى للطلب (د.م)</label><input type="number" id="ordMinOrder" min="0" max="1000" step="1" value="0"></div>
+                <div class="form-group"><label for="ordMaxDistance">أقصى مسافة توصيل (كم)</label><input type="number" id="ordMaxDistance" min="0" max="200" step="0.5" value="0"></div>
+                <div class="form-group"><label for="ordFeeMode">طريقة رسوم التوصيل</label>
+                    <select id="ordFeeMode">
+                        <option value="restaurant">رسوم المطعم (كما هي الآن)</option>
+                        <option value="distance">حسب المسافة (كم)</option>
+                    </select></div>
+                <div class="form-group"><label for="ordBaseFee">الرسم الأساسي (د.م)</label><input type="number" id="ordBaseFee" min="0" max="100" step="0.5" value="10"></div>
+                <div class="form-group"><label for="ordFreeKm">كم مشمولة بالرسم الأساسي</label><input type="number" id="ordFreeKm" min="0" max="100" step="0.5" value="2"></div>
+                <div class="form-group"><label for="ordPerKmFee">سعر كل كم إضافي (د.م)</label><input type="number" id="ordPerKmFee" min="0" max="100" step="0.5" value="2"></div>
+                <div class="form-group"><label for="ordMaxFee">أقصى رسم توصيل (د.م)</label><input type="number" id="ordMaxFee" min="0" max="100" step="0.5" value="50"></div>
+            </div>
+            <label style="display:flex; align-items:center; gap:8px; margin:6px 0 12px; font-size:14px;">
+                <input type="checkbox" id="ordEnforceHours"> منع الطلب خارج ساعات عمل المطعم (يعتمد على الساعات التي يحددها المطعم)
+            </label>
+            <p id="ordPreview" style="font-size:13px; color:var(--text-muted); margin-bottom:12px;"></p>
+            <button type="submit" class="btn-primary">حفظ القواعد</button>
+        </form>
+    </div>
+    <div class="page-hero">
+        <div><h1>مناطق التوصيل</h1></div>
+        <button class="btn-primary" onclick="openZoneModal()"><i data-lucide="plus"></i> منطقة</button>
+    </div>
+    <div class="card-box"><div class="table-responsive">
+        <table class="custom-table">
+            <thead><tr><th>المنطقة</th><th>المدينة</th><th>الرسوم</th><th>إجراء</th></tr></thead>
+            <tbody id="zonesTableBody"></tbody>
+        </table>
+    </div></div>
+</section>
+
+<!-- STATUS -->
+<section id="tab-status" class="tab-pane">
+    <div class="page-hero"><div><h1>حالة الخدمات</h1></div></div>
+    <div class="status-grid mb-4">
+        <div class="status-card">
+            <div class="status-icon"><i data-lucide="package"></i></div>
+            <div class="status-info"><h3>الطرود</h3></div>
+            <label class="toggle-switch"><input type="checkbox" id="toggleServicePackage" aria-label="الطرود" onchange="toggleServiceStatus('package', this.checked)"><span class="slider"></span></label>
+        </div>
+        <div class="status-card">
+            <div class="status-icon"><i data-lucide="shopping-cart"></i></div>
+            <div class="status-info"><h3>الهايبرماركت</h3></div>
+            <label class="toggle-switch"><input type="checkbox" id="toggleServiceGroceries" aria-label="الهايبرماركت" onchange="toggleServiceStatus('groceries', this.checked)"><span class="slider"></span></label>
+        </div>
+        <div class="status-card">
+            <div class="status-icon"><i data-lucide="heart-pulse"></i></div>
+            <div class="status-info"><h3>Para & Beauty</h3></div>
+            <label class="toggle-switch"><input type="checkbox" id="toggleServicePara" aria-label="Para & Beauty" onchange="toggleServiceStatus('parapharmacy', this.checked)"><span class="slider"></span></label>
+        </div>
+    </div>
+</section>
+
+<!-- REPORTS -->
+<section id="tab-reports" class="tab-pane">
+    <div class="page-hero"><div><h1>التقارير</h1></div></div>
+    <div class="reports-summary-grid mb-4">
+        <div class="report-box"><h4>طلبات اليوم</h4><div class="value" id="repOrdersToday">0</div></div>
+        <div class="report-box"><h4>مبيعات اليوم</h4><div class="value text-success" id="repSalesToday">0.00 د.م</div></div>
+        <div class="report-box"><h4>مبيعات الشهر</h4><div class="value text-success" id="repSalesMonth">0.00 د.م</div></div>
+    </div>
+</section>
+
+<!-- AUDIT -->
+<section id="tab-audit" class="tab-pane">
+    <div class="page-hero"><div><h1>سجل الإجراءات</h1></div></div>
+    <div class="card-box"><div class="table-responsive">
+        <table class="custom-table">
+            <thead><tr><th>التاريخ</th><th>المسؤول</th><th>الإجراء</th><th>الهدف</th></tr></thead>
+            <tbody id="auditTableBody"></tbody>
+        </table>
+    </div></div>
+</section>
+<!-- SETTINGS -->
+<section id="tab-settings" class="tab-pane">
+    <div class="page-hero">
+        <div><h1>الإعدادات</h1><p>تخصيص لغة ومظهر لوحة التحكم</p></div>
+    </div>
+    <div class="card-box settings-card">
+        <div class="settings-row">
+            <div class="settings-row-info">
+                <span class="settings-row-icon"><i data-lucide="languages"></i></span>
+                <div><strong>اللغة</strong><small>اختر لغة واجهة لوحة التحكم</small></div>
+            </div>
+            <select id="langSelect" class="lang-select" aria-label="اللغة / Langue / Language">
+                <option value="ar">العربية</option>
+                <option value="fr">Français</option>
+                <option value="en">English</option>
+            </select>
+        </div>
+        <div class="settings-row">
+            <div class="settings-row-info">
+                <span class="settings-row-icon"><i data-lucide="moon"></i></span>
+                <div><strong>الوضع الليلي</strong><small>تفعيل المظهر الداكن لراحة العين</small></div>
+            </div>
+            <label class="toggle-switch"><input type="checkbox" id="darkModeToggle" aria-label="الوضع الليلي"><span class="slider"></span></label>
+        </div>
+    </div>
+</section>
+<!-- EARNINGS -->
+<section id="tab-earnings" class="tab-pane">
+    <div class="page-hero">
+        <div><h1>الأرباح والدفعات</h1><p>إدارة أرباح السائقين وتسجيل الدفعات</p></div>
+        <div class="hero-actions">
+            <button class="btn-outline btn-sm" onclick="exportEarningsCSV()"><i data-lucide="download"></i> تصدير</button>
+            <button class="btn-primary btn-sm" onclick="openPaymentModal()"><i data-lucide="banknote"></i> تسجيل دفعة</button>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card"><div class="stat-head"><span class="stat-label">إجمالي الأرباح (الشهر)</span></div><div class="stat-value" id="earnStatTotalMonth">0 د.م</div><div class="stat-foot"><i data-lucide="trending-up"></i> هذا الشهر</div></div>
+        <div class="stat-card"><div class="stat-head"><span class="stat-label">مدفوع للسائقين</span></div><div class="stat-value" id="earnStatPaid">0 د.م</div><div class="stat-foot"><i data-lucide="circle-check"></i> تم الدفع</div></div>
+        <div class="stat-card"><div class="stat-head"><span class="stat-label">مستحقات متبقية</span></div><div class="stat-value" id="earnStatPending">0 د.م</div><div class="stat-foot"><i data-lucide="clock"></i> للدفع</div></div>
+        <div class="stat-card"><div class="stat-head"><span class="stat-label">دفعات هذا الشهر</span></div><div class="stat-value" id="earnStatCount">0</div><div class="stat-foot"><i data-lucide="receipt"></i> دفعة</div></div>
+    </div>
+
+    <div class="filter-bar">
+        <div class="search-box"><i data-lucide="search"></i><input type="text" id="searchEarningsInput" placeholder="بحث باسم السائق..." aria-label="بحث"></div>
+        <select id="filterEarningsPeriod" class="filter-select" aria-label="الفترة">
+            <option value="all">كل الفترات</option>
+            <option value="today">اليوم</option>
+            <option value="week">هذا الأسبوع</option>
+            <option value="month">هذا الشهر</option>
+        </select>
+        <select id="filterEarningsStatus" class="filter-select" aria-label="الحالة">
+            <option value="all">كل الحالات</option>
+            <option value="pending">مستحق</option>
+            <option value="paid">مدفوع</option>
+        </select>
+    </div>
+
+    <div class="card-box"><div class="table-responsive">
+        <table class="custom-table">
+            <thead><tr><th>السائق</th><th>Driver ID</th><th>التوصيلات</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th>آخر دفعة</th><th>إجراءات</th></tr></thead>
+            <tbody id="earningsTableBody"><tr><td colspan="8" class="text-center">جاري التحميل...</td></tr></tbody>
+        </table>
+    </div></div>
+
+    <div class="card-box">
+        <div class="card-header"><h3>سجل الدفعات</h3></div>
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead><tr><th>التاريخ</th><th>السائق</th><th>المبلغ</th><th>الفترة</th><th>طريقة الدفع</th><th>بواسطة</th><th>ملاحظات</th></tr></thead>
+                <tbody id="paymentsHistoryBody"><tr><td colspan="7" class="text-center">لا توجد دفعات بعد</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- ANALYTICS -->
+<section id="tab-analytics" class="tab-pane">
+    <div class="page-hero"><div><h1>التحليلات المتقدمة</h1><p>رؤى تفصيلية عن أداء النظام</p></div></div>
+
+    <div class="stats-grid">
+        <div class="stat-card"><div class="stat-head"><span class="stat-label">معدل إتمام الطلبات</span></div><div class="stat-value" id="anaCompletionRate">0%</div><div class="stat-foot"><i data-lucide="circle-check"></i> هذا الشهر</div></div>
+        <div class="stat-card"><div class="stat-head"><span class="stat-label">متوسط وقت التوصيل</span></div><div class="stat-value" id="anaAvgDeliveryTime">0 د</div><div class="stat-foot"><i data-lucide="clock"></i> من الطلب للتسليم</div></div>
+        <div class="stat-card"><div class="stat-head"><span class="stat-label">متوسط قيمة الطلب</span></div><div class="stat-value" id="anaAvgOrderValue">0 د.م</div><div class="stat-foot"><i data-lucide="coins"></i> متوسط</div></div>
+        <div class="stat-card"><div class="stat-head"><span class="stat-label">معدل التكرار</span></div><div class="stat-value" id="anaRepeatRate">0%</div><div class="stat-foot"><i data-lucide="users"></i> عملاء متكررون</div></div>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="card-box">
+            <div class="card-header"><h3>الطلبات خلال 7 أيام</h3></div>
+            <div class="chart-container-lg"><canvas id="analyticsWeekChart"></canvas></div>
+        </div>
+        <div class="card-box">
+            <div class="card-header"><h3>أفضل السائقين</h3></div>
+            <div id="topDriversList"></div>
+        </div>
+    </div>
+
+    <div class="card-box">
+        <div class="card-header"><h3>أفضل المطاعم</h3></div>
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead><tr><th>#</th><th>المطعم</th><th>الطلبات</th><th>الإيرادات</th><th>متوسط التقييم</th></tr></thead>
+                <tbody id="topRestaurantsBody"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+</main>
+</div>
+</div>
+
+<!-- MODALS -->
+
+<!-- HYPERMARKET MODAL -->
+<div class="modal-overlay hidden" id="hypermarketModal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+        <div class="modal-header">
+            <h3 id="hyperModalTitle">إضافة هايبرماركت</h3>
+            <button class="close-modal" aria-label="إغلاق" onclick="closeModal('hypermarketModal')"><i data-lucide="x"></i></button>
+        </div>
+        <form id="hypermarketForm">
+            <input type="hidden" id="hyperId">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="hyperChainSelect">السلسلة *</label>
+                    <select id="hyperChainSelect" required onchange="onChainChange(this.value)">
+                        <option value="">-- اختر --</option>
+                        <option value="carrefour">Carrefour</option>
+                        <option value="marjane">Marjane</option>
+                        <option value="bim">BIM</option>
+                        <option value="labelvie">Label Vie</option>
+                        <option value="aswak">Aswak Assalam</option>
+                        <option value="atimab">Atacadao</option>
+                        <option value="custom">مخصصة</option>
+                    </select>
+                </div>
+                <div class="form-group"><label for="hyperName">الاسم المعروض *</label><input type="text" id="hyperName" required></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label for="hyperPhone">الهاتف</label><input type="text" id="hyperPhone"></div>
+                <div class="form-group"><label for="hyperCity">المدينة</label><input type="text" id="hyperCity" placeholder="Oujda"></div>
+            </div>
+            <div class="form-group"><label for="hyperAddress">العنوان الكامل</label><input type="text" id="hyperAddress"></div>
+            <div class="form-group">
+                <label for="hyperImage">الصورة *</label>
+                <div class="upload-row">
+                    <input type="text" id="hyperImage" required>
+                    <button type="button" class="btn-secondary btn-sm" aria-label="رفع صورة" onclick="document.getElementById('hyperImgInput').click()"><i data-lucide="camera"></i></button>
+                    <input type="file" id="hyperImgInput" accept="image/*" class="hidden" onchange="handleFileUpload(event, 'hyperImage', 'hyperImgPreview')">
+                </div>
+                <img id="hyperImgPreview" class="hidden preview-thumb" alt="">
+            </div>
+            <div class="form-group"><label for="hyperSourceUrl">رابط المصدر (URL)</label><input type="url" id="hyperSourceUrl" placeholder="https://www.carrefour.ma/..."></div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="hyperSyncFrequency">تكرار المزامنة</label>
+                    <select id="hyperSyncFrequency">
+                        <option value="hourly">كل ساعة</option>
+                        <option value="6h" selected>كل 6 ساعات</option>
+                        <option value="daily">يومياً</option>
+                        <option value="manual">يدوياً</option>
+                    </select>
+                </div>
+                <div class="form-group"><label for="hyperPriceMarkup">هامش الربح (%)</label><input type="number" id="hyperPriceMarkup" value="15" min="0" max="100"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label for="hyperCurrency">العملة</label><select id="hyperCurrency"><option value="MAD">MAD</option></select></div>
+                <div class="form-group">
+                    <label for="hyperSyncEnabled">حالة المزامنة</label>
+                    <select id="hyperSyncEnabled"><option value="true">مفعّلة</option><option value="false">موقوفة</option></select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>ربط التصنيفات</label>
+                <div id="categoryMappingList"></div>
+                <button type="button" class="btn-outline btn-sm mt-2" onclick="addMappingRow()"><i data-lucide="plus"></i> إضافة ربط</button>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('hypermarketModal')">إلغاء</button>
+                <button type="submit" class="btn-primary"><i data-lucide="save"></i> حفظ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- DRIVER MODAL -->
+<div class="modal-overlay hidden" id="driverModal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+        <div class="modal-header">
+            <h3 id="driverModalTitleText">إضافة سائق</h3>
+            <button class="close-modal" aria-label="إغلاق" onclick="closeModal('driverModal')"><i data-lucide="x"></i></button>
+        </div>
+        <form id="driverForm">
+            <input type="hidden" id="driverFormFirebaseId">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="driverFormId">Driver ID</label>
+                    <div class="upload-row">
+                        <input type="text" id="driverFormId" readonly style="font-family:monospace; font-weight:700;">
+                        <button type="button" class="btn-secondary btn-sm" aria-label="توليد ID جديد" onclick="regenerateDriverId()"><i data-lucide="refresh-cw"></i></button>
+                    </div>
+                </div>
+                <div class="form-group"><label for="driverFormName">الاسم *</label><input type="text" id="driverFormName" required></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label for="driverFormPhone">الهاتف *</label><input type="tel" id="driverFormPhone" required placeholder="+2126..."></div>
+                <div class="form-group"><label for="driverFormEmail">البريد</label><input type="email" id="driverFormEmail"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="driverFormVehicle">المركبة *</label>
+                    <select id="driverFormVehicle" required>
+                        <option value="moto">موتو</option>
+                        <option value="scooter">سكوتر</option>
+                        <option value="car">سيارة</option>
+                        <option value="bike">دراجة</option>
+                    </select>
+                </div>
+                <div class="form-group"><label for="driverFormPlate">رقم اللوحة</label><input type="text" id="driverFormPlate"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="driverFormAdminStatus">الحالة الإدارية</label>
+                    <select id="driverFormAdminStatus">
+                        <option value="active">نشط</option>
+                        <option value="pending_verification">قيد التحقق</option>
+                        <option value="suspended_temp">موقوف مؤقت</option>
+                        <option value="banned">محظور</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="driverFormVerification">التوثيق</label>
+                    <select id="driverFormVerification">
+                        <option value="pending">قيد المراجعة</option>
+                        <option value="verified">موثّق</option>
+                        <option value="rejected">مرفوض</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="driverFormImage">الصورة الشخصية</label>
+                <div class="upload-row">
+                    <input type="text" id="driverFormImage">
+                    <button type="button" class="btn-secondary btn-sm" aria-label="رفع صورة" onclick="document.getElementById('driverImgPhone').click()"><i data-lucide="camera"></i></button>
+                    <input type="file" id="driverImgPhone" accept="image/*" class="hidden" onchange="handleFileUpload(event, 'driverFormImage', 'driverImgPreview')">
+                </div>
+                <img id="driverImgPreview" class="hidden preview-thumb" alt="">
+            </div>
+            <div class="form-group">
+                <label for="driverFormCinImage">البطاقة الوطنية CIN *</label>
+                <div class="upload-row">
+                    <input type="text" id="driverFormCinImage" required>
+                    <button type="button" class="btn-secondary btn-sm" aria-label="رفع صورة" onclick="document.getElementById('driverCinPhone').click()"><i data-lucide="id-card"></i></button>
+                    <input type="file" id="driverCinPhone" accept="image/*" class="hidden" onchange="handleFileUpload(event, 'driverFormCinImage', 'driverCinPreview')">
+                </div>
+                <img id="driverCinPreview" class="hidden preview-thumb" alt="">
+            </div>
+            <div class="form-group"><label for="driverFormAdminNotes">ملاحظات إدارية</label><textarea id="driverFormAdminNotes" rows="2"></textarea></div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('driverModal')">إلغاء</button>
+                <button type="submit" class="btn-primary"><i data-lucide="save"></i> حفظ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- CREATE AUTH MODAL -->
+<div class="modal-overlay hidden" id="createAuthModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>إنشاء حساب دخول</h3>
+            <button class="close-modal" aria-label="إغلاق" onclick="closeModal('createAuthModal')"><i data-lucide="x"></i></button>
+        </div>
+        <form id="createAuthForm">
+            <input type="hidden" id="createAuthDriverDocId">
+            <div class="form-group"><label for="createAuthDriverSelect">السائق</label><select id="createAuthDriverSelect" required><option value="">-- اختر --</option></select></div>
+            <div class="form-group"><label for="createAuthDriverId">Driver ID</label><input type="text" id="createAuthDriverId" readonly></div>
+            <div class="form-group"><label for="createAuthEmail">البريد (اختياري)</label><input type="email" id="createAuthEmail"></div>
+            <div class="form-group">
+                <label for="createAuthPassword">كلمة المرور</label>
+                <div class="upload-row">
+                    <input type="text" id="createAuthPassword" readonly style="font-family:monospace;">
+                    <button type="button" class="btn-secondary btn-sm" aria-label="توليد كلمة مرور" onclick="regenerateTempPassword()"><i data-lucide="refresh-cw"></i></button>
+                    <button type="button" class="btn-secondary btn-sm" aria-label="نسخ" onclick="copyToClipboard(document.getElementById('createAuthPassword').value)"><i data-lucide="copy"></i></button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('createAuthModal')">إلغاء</button>
+                <button type="submit" class="btn-primary"><i data-lucide="key"></i> إنشاء</button>
+            </div>
+        </form>
+    </div>
+</div>
+<!-- CREATE AUTH MODAL -->
+<div class="modal-overlay hidden" id="createAuthModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>إنشاء حساب دخول</h3>
+            <button class="close-modal" aria-label="إغلاق" onclick="closeModal('createAuthModal')"><i data-lucide="x"></i></button>
+        </div>
+        <form id="createAuthForm">
+            <input type="hidden" id="createAuthDriverDocId">
+            <div class="form-group"><label for="createAuthDriverSelect">السائق</label><select id="createAuthDriverSelect" required><option value="">-- اختر --</option></select></div>
+            <div class="form-group"><label for="createAuthDriverId">Driver ID</label><input type="text" id="createAuthDriverId" readonly></div>
+            <div class="form-group"><label for="createAuthEmail">البريد (اختياري)</label><input type="email" id="createAuthEmail"></div>
+            <div class="form-group">
+                <label for="createAuthPassword">كلمة المرور</label>
+                <div class="upload-row">
+                    <input type="text" id="createAuthPassword" readonly style="font-family:monospace;">
+                    <button type="button" class="btn-secondary btn-sm" aria-label="توليد كلمة مرور" onclick="regenerateTempPassword()"><i data-lucide="refresh-cw"></i></button>
+                    <button type="button" class="btn-secondary btn-sm" aria-label="نسخ" onclick="copyToClipboard(document.getElementById('createAuthPassword').value)"><i data-lucide="copy"></i></button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('createAuthModal')">إلغاء</button>
+                <button type="submit" class="btn-primary"><i data-lucide="key"></i> إنشاء</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     NEW: CREATE PARTNER AUTH MODAL
+═══════════════════════════════════════════════════════ -->
+<div class="modal-overlay hidden" id="createPartnerAuthModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>إنشاء حساب شريك (مطعم)</h3>
+            <button class="close-modal" aria-label="إغلاق" onclick="closeModal('createPartnerAuthModal')"><i data-lucide="x"></i></button>
+        </div>
+        <form id="createPartnerAuthForm">
+            <input type="hidden" id="createPartnerRestaurantId">
+
+            <div class="form-group">
+                <label for="createPartnerRestaurantSelect">المطعم *</label>
+                <select id="createPartnerRestaurantSelect" required>
+                    <option value="">-- اختر مطعماً --</option>
+                </select>
+                <small class="form-hint">تُعرض فقط المطاعم التي ليس لديها حساب شريك بعد.</small>
+            </div>
+
+            <div class="form-group">
+                <label for="createPartnerEmail">البريد الإلكتروني *</label>
+                <input type="email" id="createPartnerEmail" required placeholder="restaurant@partner.blink.ma" autocomplete="off">
+                <small class="form-hint">يُملأ تلقائياً من اسم المطعم، يمكنك تعديله.</small>
+            </div>
+
+            <div class="form-group">
+                <label for="createPartnerPassword">كلمة المرور *</label>
+                <div class="upload-row">
+                    <input type="text" id="createPartnerPassword" required readonly style="font-family:monospace;">
+                    <button type="button" class="btn-secondary btn-sm" aria-label="توليد كلمة مرور" onclick="regeneratePartnerPassword()"><i data-lucide="refresh-cw"></i></button>
+                    <button type="button" class="btn-secondary btn-sm" aria-label="نسخ" onclick="copyToClipboard(document.getElementById('createPartnerPassword').value)"><i data-lucide="copy"></i></button>
+                </div>
+                <small class="form-hint">8 أحرف على الأقل. شارك هذه البيانات مع صاحب المطعم بعد الإنشاء.</small>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('createPartnerAuthModal')">إلغاء</button>
+                <button type="submit" class="btn-primary"><i data-lucide="key"></i> إنشاء الحساب</button>
+            </div>
+        </form>
+    </div>
+</div>
+<!-- ═══════════════════════════════════════════════════════ -->
+
+<!-- DRIVER CONTROL MODAL -->
+
+<!-- DRIVER CONTROL MODAL -->
+<div class="modal-overlay hidden" id="driverControlModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>تحكم: <span id="ctrlDriverNameTitle"></span></h3>
+            <button class="close-modal" aria-label="إغلاق" onclick="closeModal('driverControlModal')"><i data-lucide="x"></i></button>
+        </div>
+        <form id="driverControlForm">
+            <input type="hidden" id="ctrlDriverFirebaseId">
+            <div class="form-group">
+                <label for="ctrlDriverAdminStatus">الحالة الإدارية</label>
+                <select id="ctrlDriverAdminStatus" onchange="toggleSuspensionField(this.value)">
+                    <option value="active">نشط</option>
+                    <option value="warned">إنذار</option>
+                    <option value="suspended_temp">موقوف مؤقت</option>
+                    <option value="banned">محظور</option>
+                </select>
+            </div>
+            <div class="form-group" id="suspensionDurationGroup" style="display:none;">
+                <label for="ctrlDriverSuspendDuration">المدة</label>
+                <select id="ctrlDriverSuspendDuration">
+                    <option value="24">24 ساعة</option>
+                    <option value="48">48 ساعة</option>
+                    <option value="168">أسبوع</option>
+                </select>
+            </div>
+            <div class="form-group"><label for="ctrlDriverReason">السبب</label><textarea id="ctrlDriverReason" rows="3"></textarea></div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('driverControlModal')">إلغاء</button>
+                <button type="submit" class="btn-primary">تطبيق</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- RESTAURANT MODAL -->
+<div class="modal-overlay hidden" id="restaurantModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="restModalTitle">مطعم</h3>
+            <button class="close-modal" aria-label="إغلاق" onclick="closeModal('restaurantModal')"><i data-lucide="x"></i></button>
+        </div>
+        <form id="restaurantForm">
+            <input type="hidden" id="restFormId">
+            <div class="form-group"><label for="restFormName">الاسم *</label><input type="text" id="restFormName" required></div>
+            <div class="form-group"><label for="restFormCuisine">التصنيف *</label><input type="text" id="restFormCuisine" required></div>
+            <div class="form-group"><label for="restFormCategoryName">اسم التصنيف الظاهر</label><input type="text" id="restFormCategoryName"></div>
+            <div class="form-row">
+                <div class="form-group"><label for="restFormTime">وقت التوصيل</label><input type="text" id="restFormTime" placeholder="30 min"></div>
+                <div class="form-group"><label for="restFormFee">رسوم</label><input type="number" id="restFormFee" value="10"></div>
+            </div>
+            <div class="form-group">
+                <label for="restFormImage">الصورة *</label>
+                <div class="upload-row">
+                    <input type="text" id="restFormImage" required>
+                    <button type="button" class="btn-secondary btn-sm" aria-label="رفع صورة" onclick="document.getElementById('restPhoneImgInput').click()"><i data-lucide="camera"></i></button>
+                    <input type="file" id="restPhoneImgInput" accept="image/*" class="hidden" onchange="handleFileUpload(event, 'restFormImage', 'restImgPreview')">
+                </div>
+                <img id="restImgPreview" class="hidden preview-thumb" alt="">
+            </div>
+            <div class="form-group"><label for="restFormPhone">الهاتف</label><input type="text" id="restFormPhone"></div>
+            <!-- ✅ تم إضافة حقل العنوان هنا -->
+            <div class="form-group"><label for="restFormAddress">عنوان المطعم (نصي)</label><input type="text" id="restFormAddress" placeholder="مثال: شارع محمد الخامس، حي الأندلس"></div>
+            <div class="form-row">
+                <div class="form-group"><label for="restFormLat">خط العرض (Latitude)</label><input type="text" inputmode="decimal" id="restFormLat" placeholder="34.681400"></div>
+                <div class="form-group"><label for="restFormLng">خط الطول (Longitude)</label><input type="text" inputmode="decimal" id="restFormLng" placeholder="-1.908600"></div>
+            </div>
+            <button type="button" class="btn-secondary btn-sm w-100 mb-4" onclick="getCurrentLocation('restFormLat', 'restFormLng')"><i data-lucide="map-pin"></i> استخدام موقعي الحالي</button>
+            <div class="form-row">
+                <div class="form-group"><label class="switch-label"><input type="checkbox" id="restFormFreeDelivery"> توصيل مجاني</label></div>
+                <div class="form-group"><label class="switch-label"><input type="checkbox" id="restFormTodayOffer"> عرض اليوم</label></div>
+            </div>
+            <div class="form-group"><label class="switch-label"><input type="checkbox" id="restFormIsOpen" checked> مفتوح</label></div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('restaurantModal')">إلغاء</button>
+                <button type="submit" class="btn-primary">حفظ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MENU MODAL -->
+<div class="modal-overlay hidden" id="menuModal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+        <div class="modal-header">
+            <div><h3 id="menuModalTitle">المنيو</h3><small id="menuModalSub"></small></div>
+            <button class="close-modal" aria-label="إغلاق" onclick="closeModal('menuModal')"><i data-lucide="x"></i></button>
+        </div>
+        <form id="menuProductForm" class="product-form-box">
+            <h4>إضافة / تعديل</h4>
+            <input type="hidden" id="menuProdId">
+            <input type="hidden" id="menuProdRestId">
+            <div class="form-row">
+                <div class="form-group"><label for="menuProdName">الاسم *</label><input type="text" id="menuProdName" required></div>
+                <div class="form-group"><label for="menuProdPrice">السعر *</label><input type="number" id="menuProdPrice" step="0.5" required></div>
+            </div>
+            <div class="form-group"><label for="menuProdCat">التصنيف</label><input type="text" id="menuProdCat"></div>
+            <div class="form-group">
+                <label for="menuProdImage">الصورة *</label>
+                <div class="upload-row">
+                    <input type="text" id="menuProdImage" required>
+                    <button type="button" class="btn-secondary btn-sm" aria-label="رفع صورة" onclick="document.getElementById('menuPhoneImgInput').click()"><i data-lucide="camera"></i></button>
+                    <input type="file" id="menuPhoneImgInput" accept="image/*" class="hidden" onchange="handleFileUpload(event, 'menuProdImage', 'menuImgPreview')">
+                </div>
+                <img id="menuImgPreview" class="hidden preview-thumb" alt="">
+            </div>
+            <div class="form-group"><label for="menuProdDesc">الوصف</label><input type="text" id="menuProdDesc"></div>
+            <button type="submit" class="btn-primary w-100 mb-4">حفظ</button>
+        </form>
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead><tr><th>الصورة</th><th>الاسم</th><th>السعر</th><th>إجراء</th></tr></thead>
+                <tbody id="menuProductsTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- STORE PRODUCTS MODAL -->
+<div class="modal-overlay hidden" id="storeProductsModal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+        <div class="modal-header">
+            <div><h3 id="storeProductsModalTitle">منتجات</h3><small id="storeProductsModalSub"></small></div>
+            <button class="close-modal" aria-label="إغلاق" onclick="closeModal('storeProductsModal')"><i data-lucide="x"></i></button>
+        </div>
+        <form id="storeProductForm" class="product-form-box">
+            <h4>إضافة / تعديل</h4>
+            <input type="hidden" id="storeProdId">
+            <input type="hidden" id="storeProdStoreId">
+            <input type="hidden" id="storeCategoryType">
+            <div class="form-row">
+                <div class="form-group"><label for="storeProdName">الاسم *</label><input type="text" id="storeProdName" required></div>
+                <div class="form-group"><label for="storeProdPrice">السعر *</label><input type="number" id="storeProdPrice" step="0.5" required></div>
+            </div>
+            <div class="form-group"><label for="storeProdCat">التصنيف</label><input type="text" id="storeProdCat"></div>
+            <div class="form-group">
+                <label for="storeProdImage">الصورة *</label>
+                <div class="upload-row">
+                    <input type="text" id="storeProdImage" required>
+                    <button type="button" class="btn-secondary btn-sm" aria-label="رفع صورة" onclick="document.getElementById('storeProdPhoneImgInput').click()"><i data-lucide="camera"></i></button>
+                    <input type="file" id="storeProdPhoneImgInput" accept="image/*" class="hidden" onchange="handleFileUpload(event, 'storeProdImage', 'storeProdImgPreview')">
+                </div>
+                <img id="storeProdImgPreview" class="hidden preview-thumb" alt="">
+            </div>
+            <div class="form-group"><label for="storeProdDesc">الوصف</label><input type="text" id="storeProdDesc"></div>
+            <button type="submit" class="btn-primary w-100 mb-4">حفظ</button>
+        </form>
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead><tr><th>الصورة</th><th>الاسم</th><th>السعر</th><th>إجراء</th></tr></thead>
+                <tbody id="storeProductsTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- STORE MODAL -->
+<div class="modal-overlay hidden" id="storeModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="storeModalTitle">متجر</h3>
+            <button class="close-modal" aria-label="إغلاق" onclick="closeModal('storeModal')"><i data-lucide="x"></i></button>
+        </div>
+        <form id="storeForm">
+            <div class="form-group">
+                <label for="storeFormCategory">الفئة *</label>
+                <select id="storeFormCategory" required>
+                    <option value="Fashion">أزياء</option>
+                    <option value="Electronics">إلكترونيات</option>
+                    <option value="Perfume">عطور</option>
+                    <option value="Accessories">إكسسوارات</option>
+                    <option value="Home">منزل</option>
+                    <option value="Other">أخرى</option>
+                </select>
+            </div>
+            <div class="form-group"><label for="storeFormName">الاسم *</label><input type="text" id="storeFormName" required></div>
+            <div class="form-group"><label for="storeFormPhone">الهاتف</label><input type="text" id="storeFormPhone"></div>
+            <div class="form-row">
+                <div class="form-group"><label for="storeFormLat">خط العرض (Latitude)</label><input type="text" inputmode="decimal" id="storeFormLat" placeholder="34.681400"></div>
+                <div class="form-group"><label for="storeFormLng">خط الطول (Longitude)</label><input type="text" inputmode="decimal" id="storeFormLng" placeholder="-1.908600"></div>
+            </div>
+            <button type="button" class="btn-secondary btn-sm w-100 mb-4" onclick="getCurrentLocation('storeFormLat', 'storeFormLng')"><i data-lucide="map-pin"></i> استخدام موقعي الحالي</button>
+            <div class="form-group">
+                <label for="storeFormImage">الصورة *</label>
+                <div class="upload-row">
+                    <input type="text" id="storeFormImage" required>
+                    <button type="button" class="btn-secondary btn-sm" aria-label="رفع صورة" onclick="document.getElementById('storePhoneImgInput').click()"><i data-lucide="camera"></i></button>
+                    <input type="file" id="storePhoneImgInput" accept="image/*" class="hidden" onchange="handleFileUpload(event, 'storeFormImage', 'storeImgPreview')">
+                </div>
+                <img id="storeImgPreview" class="hidden preview-thumb" alt="">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('storeModal')">إلغاء</button>
+                <button type="submit" class="btn-primary">حفظ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- OFFER MODAL -->
+<div class="modal-overlay hidden" id="offerModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>عرض</h3>
+            <button class="close-modal" aria-label="إغلاق" onclick="closeModal('offerModal')"><i data-lucide="x"></i></button>
+        </div>
+        <form id="offerForm">
+            <div class="form-group"><label for="offerTitle">العنوان *</label><input type="text" id="offerTitle" required></div>
+            <div class="form-group"><label for="offerRestSelect">المطعم</label><select id="offerRestSelect"></select></div>
+            <div class="form-group"><label for="offerOriginalPrice">الثمن قبل التخفيض (د.م) *</label><input type="number" id="offerOriginalPrice" min="0.01" step="0.01" required placeholder="مثال: 80"></div>
+            <div class="form-group"><label for="offerDiscount">الثمن بعد التخفيض (د.م) *</label><input type="number" id="offerDiscount" min="0.01" step="0.01" required placeholder="مثال: 59"></div>
+            <div class="form-group"><label for="offerDiscountPercent">نسبة التخفيض (%)</label><input type="number" id="offerDiscountPercent" min="0" max="99" step="1" readonly placeholder="تحسب تلقائياً"><small class="form-hint">تحسب تلقائياً انطلاقاً من الثمنين.</small></div>
+            <div class="form-group"><label for="offerDescription">وصف قصير للعرض</label><textarea id="offerDescription" rows="2" maxlength="160" placeholder="مثال: وجبة كاملة بثمن خاص"></textarea></div>
+            <div class="form-group"><label for="offerBadgeLabel">شارة العرض</label><input type="text" id="offerBadgeLabel" maxlength="24" value="عرض خاص" placeholder="عرض خاص"></div>
+            <div class="form-group"><label for="offerEndAt">تاريخ ووقت انتهاء العرض *</label><input type="datetime-local" id="offerEndAt" required><small class="form-hint">سيظهر عدّ تنازلي للزبائن حتى هذا الموعد.</small></div>
+            <div class="form-group">
+                <label for="offerImage">الصورة *</label>
+                <div class="upload-row">
+                    <input type="text" id="offerImage" required>
+                    <button type="button" class="btn-secondary btn-sm" aria-label="رفع صورة" onclick="document.getElementById('offerPhoneImgInput').click()"><i data-lucide="camera"></i></button>
+                    <input type="file" id="offerPhoneImgInput" accept="image/*" class="hidden" onchange="handleFileUpload(event, 'offerImage', 'offerImgPreview')">
+                </div>
+                <img id="offerImgPreview" class="hidden preview-thumb" alt="">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('offerModal')">إلغاء</button>
+                <button type="submit" class="btn-primary">نشر</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- BANNER MODAL -->
+<div class="modal-overlay hidden" id="bannerModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>بانر</h3>
+            <button class="close-modal" aria-label="إغلاق" onclick="closeModal('bannerModal')"><i data-lucide="x"></i></button>
+        </div>
+        <form id="bannerForm">
+            <div class="form-group"><label for="bannerTitle">العنوان *</label><input type="text" id="bannerTitle" required></div>
+            <div class="form-group"><label for="bannerSub">الفرعي</label><input type="text" id="bannerSub"></div>
+            <div class="form-group">
+                <label for="bannerImage">الصورة *</label>
+                <div class="upload-row">
+                    <input type="text" id="bannerImage" required>
+                    <button type="button" class="btn-secondary btn-sm" aria-label="رفع صورة" onclick="document.getElementById('bannerPhoneImgInput').click()"><i data-lucide="camera"></i></button>
+                    <input type="file" id="bannerPhoneImgInput" accept="image/*" class="hidden" onchange="handleFileUpload(event, 'bannerImage', 'bannerImgPreview')">
+                </div>
+                <img id="bannerImgPreview" class="hidden preview-thumb" alt="">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('bannerModal')">إلغاء</button>
+                <button type="submit" class="btn-primary">حفظ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- COUPON MODAL -->
+<div class="modal-overlay hidden" id="couponModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>كوبون</h3>
+            <button class="close-modal" aria-label="إغلاق" onclick="closeModal('couponModal')"><i data-lucide="x"></i></button>
+        </div>
+        <form id="couponForm">
+            <div class="form-group"><label for="couponCode">الكود *</label><input type="text" id="couponCode" style="text-transform:uppercase" required></div>
+            <div class="form-group"><label for="couponValue">النسبة (%) *</label><input type="number" id="couponValue" required></div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('couponModal')">إلغاء</button>
+                <button type="submit" class="btn-primary">حفظ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ZONE MODAL -->
+<div class="modal-overlay hidden" id="zoneModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>منطقة</h3>
+            <button class="close-modal" aria-label="إغلاق" onclick="closeModal('zoneModal')"><i data-lucide="x"></i></button>
+        </div>
+        <form id="zoneForm">
+            <div class="form-group"><label for="zoneName">الاسم *</label><input type="text" id="zoneName" required></div>
+            <div class="form-group"><label for="zoneCity">المدينة</label><input type="text" id="zoneCity"></div>
+            <div class="form-group"><label for="zoneFee">الرسوم</label><input type="number" id="zoneFee" value="15" step="0.5"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('zoneModal')">إلغاء</button>
+                <button type="submit" class="btn-primary">حفظ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- DRIVER DELAY DETAILS MODAL -->
+<div class="modal-overlay hidden" id="driverDelayModal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg dd-card">
+        <div class="modal-header">
+            <h3><i data-lucide="alert-triangle"></i> تفاصيل تأخر السائق</h3>
+            <button class="close-modal" aria-label="إغلاق" onclick="closeDriverDelayModal()"><i data-lucide="x"></i></button>
+        </div>
+        <div id="driverDelayBody"></div>
+    </div>
+</div>
+
+<!-- DRIVER WARNING CONFIRM MODAL -->
+<div class="modal-overlay hidden" id="delayWarnModal" role="alertdialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>تأكيد إعطاء إنذار</h3>
+            <button class="close-modal" aria-label="إغلاق" onclick="closeModal('delayWarnModal')"><i data-lucide="x"></i></button>
+        </div>
+        <div style="padding:16px;">
+            <div class="detail-row"><span>السائق:</span><strong id="dwDriver">—</strong></div>
+            <div class="detail-row"><span>الطلب:</span><strong id="dwOrder">—</strong></div>
+            <div class="form-group mt-2">
+                <label for="dwReasonSelect">سبب الإنذار</label>
+                <select id="dwReasonSelect">
+                    <option value="late_pickup">تأخر عن استلام الطلب من المطعم بعد تجاوز مهلة 5 دقائق</option>
+                    <option value="no_answer">تأخر وعدم الرد على اتصال الإدارة</option>
+                    <option value="repeated">تكرار التأخر عن استلام الطلبات</option>
+                    <option value="other">سبب آخر (اكتبه أدناه)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="dwNote">ملاحظة إضافية (تظهر للسائق)</label>
+                <textarea id="dwNote" rows="2" maxlength="200"></textarea>
+            </div>
+            <div class="alert"><i data-lucide="info"></i><div>سيصل الإنذار للسائق في تطبيقه ويُسجَّل في سجله باسمك. لن يُرسل قبل ضغط «تأكيد».</div></div>
+        </div>
+        <form onsubmit="return false;" style="padding:0 16px;">
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('delayWarnModal')">تراجع</button>
+                <button type="button" class="btn-danger" id="dwConfirmBtn"><i data-lucide="gavel"></i> تأكيد الإنذار</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<!-- ORDER DETAILS MODAL -->
+<div class="modal-overlay hidden" id="orderDetailsModal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+        <div class="modal-header">
+            <h3 id="ordModalTitle">تفاصيل</h3>
+            <button class="close-modal" aria-label="إغلاق" onclick="closeModal('orderDetailsModal')"><i data-lucide="x"></i></button>
+        </div>
+        <div id="ordModalContent"></div>
+    </div>
+</div>
+
+<!-- REVIEW DETAILS MODAL -->
+<div class="modal-overlay hidden" id="reviewDetailsModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>تفاصيل</h3>
+            <button class="close-modal" aria-label="إغلاق" onclick="closeModal('reviewDetailsModal')"><i data-lucide="x"></i></button>
+        </div>
+        <div id="reviewDetailsContent"></div>
+    </div>
+</div>
+
+<!-- DRIVER DETAILS MODAL -->
+<div class="modal-overlay hidden" id="driverDetailsModal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+        <div class="modal-header">
+            <div><h3 id="ddTitle">تفاصيل السائق</h3><small id="ddId"></small></div>
+            <button class="close-modal" aria-label="إغلاق" onclick="closeModal('driverDetailsModal')"><i data-lucide="x"></i></button>
+        </div>
+        <div id="ddContent"></div>
+    </div>
+</div>
+
+<!-- PAYMENT MODAL -->
+<div class="modal-overlay hidden" id="paymentModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>تسجيل دفعة</h3>
+            <button class="close-modal" aria-label="إغلاق" onclick="closeModal('paymentModal')"><i data-lucide="x"></i></button>
+        </div>
+        <form id="paymentForm">
+            <div class="form-group"><label for="payDriverSelect">السائق *</label><select id="payDriverSelect" required><option value="">-- اختر --</option></select></div>
+            <div id="paySummaryBox" class="alert"><i data-lucide="info"></i><div>اختر سائقاً</div></div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="payPeriod">الفترة</label>
+                    <select id="payPeriod">
+                        <option value="today">اليوم</option>
+                        <option value="week">هذا الأسبوع</option>
+                        <option value="month">هذا الشهر</option>
+                        <option value="all" selected>كل الفترات</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="payMethod">طريقة الدفع</label>
+                    <select id="payMethod">
+                        <option value="cash">نقدي</option>
+                        <option value="bank">تحويل بنكي</option>
+                        <option value="wallet">محفظة</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label for="payAmount">المبلغ (د.م) *</label><input type="number" id="payAmount" step="0.01" required></div>
+                <div class="form-group"><label for="payReference">المرجع</label><input type="text" id="payReference" placeholder="رقم المعاملة"></div>
+            </div>
+            <div class="form-group"><label for="payNotes">ملاحظات</label><textarea id="payNotes" rows="2"></textarea></div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('paymentModal')">إلغاء</button>
+                <button type="submit" class="btn-primary"><i data-lucide="circle-check"></i> تسجيل</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     EXTERNAL ORDER MODAL — With Location Pickers
+═══════════════════════════════════════════════════════ -->
+<div class="modal-overlay hidden" id="externalOrderModal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+        <div class="modal-header">
+            <h3>إنشاء طلب خارجي</h3>
+            <button class="close-modal" aria-label="إغلاق" onclick="closeModal('externalOrderModal')"><i data-lucide="x"></i></button>
+        </div>
+        <form id="externalOrderForm">
+            
+            <!-- ═══════════ المعلومات الأساسية ═══════════ -->
+            <div class="form-group">
+                <label for="extOrderTitle">عنوان الطلب *</label>
+                <input type="text" id="extOrderTitle" required placeholder="مثال: توصيل مفاتيح">
+            </div>
+            
+            <div class="form-group">
+                <label for="extOrderDescription">وصف المهمة *</label>
+                <textarea id="extOrderDescription" rows="2" required placeholder="مثال: استلام المفاتيح من الحارس وتسليمها للمالك"></textarea>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group"><label for="extCustomerName">اسم العميل *</label><input type="text" id="extCustomerName" required></div>
+                <div class="form-group"><label for="extCustomerPhone">هاتف العميل *</label><input type="tel" id="extCustomerPhone" required></div>
+            </div>
+            
+            <!-- ═══════════ نقطة الاستلام ═══════════ -->
+            <div class="location-block" id="pickupBlock">
+                <div class="location-header">
+                    <div class="location-header-icon pickup-icon"><i data-lucide="map-pin"></i></div>
+                    <div>
+                        <h4>نقطة الاستلام</h4>
+                        <p>أين يستلم السائق الغرض؟</p>
+                    </div>
+                </div>
+                
+                <!-- URL Parser -->
+                <div class="url-parse-row">
+                    <input type="text" id="pickupUrlInput" placeholder="الصق رابط Google Maps أو إحداثيات مباشرة (مثال: 34.6814,-1.9086)">
+                    <button type="button" class="btn-primary btn-sm" onclick="parseLocationUrl('pickup')">
+                        <i data-lucide="scan"></i> استخراج
+                    </button>
+                </div>
+                <p class="url-parse-hint">
+                    <i data-lucide="info"></i>
+                    يدعم: Google Maps كامل، ?q=lat,lng، /@lat,lng، أو إحداثيات مباشرة.
+                </p>
+                
+                <!-- Map -->
+                <div class="location-map-wrapper">
+                    <div id="pickupMapPicker" class="location-map"></div>
+                    <div class="location-status" id="pickupStatus">لم يتم تحديد الموقع — الصق رابطاً أو اختر من الخريطة</div>
+                </div>
+                
+                <!-- Address -->
+                <div class="form-group">
+                    <label for="extPickupAddress">العنوان النصي *</label>
+                    <input type="text" id="extPickupAddress" required placeholder="يُملأ تلقائياً عند تحديد الموقع">
+                </div>
+                
+                <!-- Hidden coords -->
+                <input type="hidden" id="extPickupLat">
+                <input type="hidden" id="extPickupLng">
+                <input type="hidden" id="extPickupSource">
+                
+                <!-- Actions -->
+                <div class="location-actions">
+                    <button type="button" class="btn-outline btn-sm" onclick="pickFromMap('pickup')">
+                        <i data-lucide="crosshair"></i> اختيار من الخريطة
+                    </button>
+                    <button type="button" class="btn-outline btn-sm" onclick="useGpsFor('pickup')">
+                        <i data-lucide="navigation"></i> موقعي الحالي
+                    </button>
+                    <button type="button" class="btn-outline btn-sm danger" onclick="resetLocation('pickup')">
+                        <i data-lucide="eraser"></i> مسح
+                    </button>
+                </div>
+            </div>
+            
+            <!-- ═══════════ نقطة التسليم ═══════════ -->
+            <div class="location-block" id="deliveryBlock">
+                <div class="location-header">
+                    <div class="location-header-icon delivery-icon"><i data-lucide="flag"></i></div>
+                    <div>
+                        <h4>نقطة التسليم</h4>
+                        <p>إلى أين يوصّل السائق الغرض؟</p>
+                    </div>
+                </div>
+                
+                <div class="url-parse-row">
+                    <input type="text" id="deliveryUrlInput" placeholder="الصق رابط Google Maps أو إحداثيات مباشرة">
+                    <button type="button" class="btn-primary btn-sm" onclick="parseLocationUrl('delivery')">
+                        <i data-lucide="scan"></i> استخراج
+                    </button>
+                </div>
+                <p class="url-parse-hint">
+                    <i data-lucide="info"></i>
+                    نفس الصيغ المدعومة أعلاه.
+                </p>
+                
+                <div class="location-map-wrapper">
+                    <div id="deliveryMapPicker" class="location-map"></div>
+                    <div class="location-status" id="deliveryStatus">لم يتم تحديد الموقع</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="extDeliveryAddress">العنوان النصي *</label>
+                    <input type="text" id="extDeliveryAddress" required placeholder="يُملأ تلقائياً عند تحديد الموقع">
+                </div>
+                
+                <input type="hidden" id="extDeliveryLat">
+                <input type="hidden" id="extDeliveryLng">
+                <input type="hidden" id="extDeliverySource">
+                
+                <div class="location-actions">
+                    <button type="button" class="btn-outline btn-sm" onclick="pickFromMap('delivery')">
+                        <i data-lucide="crosshair"></i> اختيار من الخريطة
+                    </button>
+                    <button type="button" class="btn-outline btn-sm" onclick="useGpsFor('delivery')">
+                        <i data-lucide="navigation"></i> موقعي الحالي
+                    </button>
+                    <button type="button" class="btn-outline btn-sm danger" onclick="resetLocation('delivery')">
+                        <i data-lucide="eraser"></i> مسح
+                    </button>
+                </div>
+            </div>
+            
+            <!-- ═══════════ التسعير ═══════════ -->
+            <h4 style="margin: 20px 0 8px; font-size: 14px; color: var(--text-muted); display:flex; align-items:center; gap:6px;"><i data-lucide="wallet" style="width:16px;height:16px;"></i> التسعير</h4>
+            <div class="form-row">
+                <div class="form-group"><label for="extTotal">المبلغ الإجمالي (د.م) *</label><input type="number" id="extTotal" min="0" step="0.5" required value="20"></div>
+                <div class="form-group"><label for="extDriverFee">أجرة السائق (د.م) *</label><input type="number" id="extDriverFee" min="0" step="0.5" required value="15"></div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="extOrderType">نوع الخدمة *</label>
+                    <select id="extOrderType" required>
+                        <option value="package">طرد</option>
+                        <option value="external">خدمة مخصصة</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="extPaymentMethod">طريقة الدفع *</label>
+                    <select id="extPaymentMethod" required>
+                        <option value="cash">نقدي</option>
+                        <option value="prepaid">مدفوع مسبقاً</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="extNotes">ملاحظات للسائق</label>
+                <textarea id="extNotes" rows="2" placeholder="أي تفاصيل إضافية يحتاجها السائق..."></textarea>
+            </div>
+            
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('externalOrderModal')">إلغاء</button>
+                <button type="submit" class="btn-primary"><i data-lucide="send"></i> إنشاء وإرسال للسائقين</button>
+            </div>
+        </form>
+    </div>
+</div>
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════════════════════ -->
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay hidden" id="confirmModal" role="alertdialog" aria-modal="true">
+    <div class="modal-card modal-sm text-center">
+        <h3 id="confirmModalTitle">تأكيد</h3>
+        <p id="confirmModalMsg">هل أنت متأكد؟</p>
+        <div class="modal-footer flex-center">
+            <button class="btn-secondary" onclick="closeModal('confirmModal')">إلغاء</button>
+            <button id="confirmModalActionBtn" class="btn-danger">تأكيد</button>
+        </div>
+    </div>
+</div>
+
+<!-- UI shell + i18n (must load before admin.js so the language is applied on first paint) -->
+<script type="module" src="admin-ui.js?v=1"></script>
+<script type="module" src="admin-delay.js?v=2"></script>
+<script type="module" src="admin.js?v=7"></script>
+</body>
+</html>

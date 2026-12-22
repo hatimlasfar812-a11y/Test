@@ -1,0 +1,24 @@
+/* ===== Blink Driver — final audit additions (append to END of driver.css) ===== */
+:root { --text-muted: var(--muted); }               /* كان المتغير مستخدماً دون تعريف */
+
+/* هدوء بصري: إزالة الحركات المتكررة المزعجة */
+.warning-banner { animation: none; }
+.notif-badge { animation: none; }
+.view { animation: fadeInFast .12s ease; }
+@keyframes fadeInFast { from { opacity: 0; } to { opacity: 1; } }
+.toast.info { background: var(--text); }              /* بدل الأزرق */
+
+/* الخريطة: أنماط كانت ناقصة (الأزرار والشريط والمفتاح) */
+.map-topbar { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 500; display: flex; justify-content: space-between; align-items: center; gap: 8px; pointer-events: none; }
+.map-topbar > * { pointer-events: auto; }
+.map-heading { display: flex; flex-direction: column; padding: 6px 10px; background: var(--surface); border-radius: 10px; box-shadow: var(--shadow-sm); font-size: 12px; }
+.map-gps-status { color: var(--text-secondary); font-size: 11px; font-weight: 600; }
+.map-tools { display: flex; gap: 6px; }
+.map-tool-btn { height: 36px; min-width: 36px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--surface); color: var(--text); border-radius: 10px; box-shadow: var(--shadow-sm); font-size: 12px; font-weight: 700; }
+.map-tool-btn svg { width: 16px; height: 16px; }
+.map-legend { position: absolute; bottom: 8px; right: 8px; z-index: 500; display: flex; gap: 10px; padding: 5px 10px; background: var(--surface); border-radius: 10px; font-size: 11px; font-weight: 700; box-shadow: var(--shadow-sm); }
+.map-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.legend-driver { background: #059669; } .legend-restaurant { background: #F59E0B; } .legend-customer { background: #8B5CF6; }
+.map-container.map-expanded { position: fixed; inset: 0; z-index: 1200; height: 100%; margin: 0; border-radius: 0; padding-top: var(--safe-top); }
+body.map-open { overflow: hidden; }

@@ -1,0 +1,35 @@
+{
+  "name": "blink-customer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Blink Customer \u2014 Capacitor wrapper (Android / iOS)",
+  "scripts": {
+    "build:www": "node scripts/build-www.mjs",
+    "assets": "npx capacitor-assets generate --iconBackgroundColor '#FFF5E6' --splashBackgroundColor '#FFF5E6'",
+    "sync": "npm run build:www && npx cap sync",
+    "android": "npm run sync && npx cap open android",
+    "ios": "npm run sync && npx cap open ios",
+    "test": "node --test tests/worker.integration.test.mjs",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-blink \"node --test tests/rules/rules.test.mjs\""
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/browser": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/geolocation": "^7.0.0",
+    "@capacitor/ios": "^7.0.0",
+    "@capacitor/keyboard": "^7.0.0",
+    "@capacitor/splash-screen": "^7.0.0",
+    "@capacitor/status-bar": "^7.0.0",
+    "@capacitor-firebase/messaging": "^7.0.0",
+    "@capacitor-firebase/authentication": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.0.0",
+    "firebase-tools": "^14.0.0",
+    "@firebase/rules-unit-testing": "^4.0.0",
+    "firebase": "^11.0.0"
+  }
+}

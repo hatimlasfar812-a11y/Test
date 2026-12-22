@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr" id="htmlRoot">
+<head>
+  <meta charset="UTF-8">
+  <script src="core.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#FFF5E6">
+  <title>Quickly - Parrainage</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons -->
+  <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+  <link rel="stylesheet" href="invite.css">
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- SUB HEADER -->
+    <header class="sub-header-bar">
+      <a href="index.html" class="back-nav-btn" aria-label="Retour">
+        <i data-lucide="arrow-left"></i>
+      </a>
+      <h2 data-i18n="page_title">Invitez vos amis</h2>
+      <span class="header-spacer"></span>
+    </header>
+
+    <main class="main-content-scroll">
+
+      <!-- HERO INVITE BANNER -->
+      <div class="invite-hero-box">
+        <div class="invite-hero-ico"><i data-lucide="gift"></i></div>
+        <h3 data-i18n="hero_title">Gagnez 30 MAD par ami !</h3>
+        <p data-i18n="hero_desc">Partagez votre code unique. Votre ami reçoit 20 MAD de réduction et vous gagnez un bonus dès sa première commande.</p>
+      </div>
+
+      <!-- REFERRAL CODE CARD -->
+      <div class="referral-code-card">
+        <span data-i18n="your_code">Votre Code Personnel de Parrainage</span>
+        <div class="code-pill-row">
+          <strong id="userReferralCode">...</strong>
+          <button class="btn-copy-action" id="copyCodeBtn">
+            <i data-lucide="copy"></i> <span data-i18n="copy">Copier</span>
+          </button>
+        </div>
+        <button class="btn-share-native" id="shareBtn">
+          <i data-lucide="share-2"></i> <span data-i18n="share">Partager le lien d'invitation</span>
+        </button>
+      </div>
+
+      <!-- APPLY FRIEND'S CODE (Only shows if not referred yet) -->
+      <div class="apply-code-card" id="applyCodeSection" style="display: none;">
+        <h4 data-i18n="have_code">Vous avez un code d'ami ?</h4>
+        <p data-i18n="have_code_desc">Saisissez-le ici pour recevoir 20 MAD sur votre première commande.</p>
+        <div class="apply-input-row">
+          <input type="text" id="friendCodeInput" placeholder="QCK-XXXXXX" dir="ltr">
+          <button id="applyCodeBtn" data-i18n="apply">Appliquer</button>
+        </div>
+      </div>
+
+      <!-- STATS GRID -->
+      <div class="invite-stats-row">
+        <div class="stat-box-item">
+          <i data-lucide="users"></i>
+          <span class="num" id="invitedCount">0</span>
+          <label data-i18n="friends_invited">Amis invités</label>
+        </div>
+        <div class="stat-box-item">
+          <i data-lucide="wallet"></i>
+          <span class="num" id="earnedAmount">0 MAD</span>
+          <label data-i18n="total_earned">Gains totaux</label>
+        </div>
+      </div>
+
+      <!-- HOW IT WORKS -->
+      <div class="section-title-bar" style="margin-top: 24px;">
+        <h2 data-i18n="how_it_works">Comment ça marche ?</h2>
+      </div>
+      <div class="steps-timeline-box">
+        <div class="step-card-row">
+          <div class="step-num-circle">1</div>
+          <div class="step-info-text">
+            <h4 data-i18n="step1_title">Partagez votre code</h4>
+            <p data-i18n="step1_desc">Envoyez votre lien ou code unique à vos proches.</p>
+          </div>
+        </div>
+        <div class="step-card-row">
+          <div class="step-num-circle">2</div>
+          <div class="step-info-text">
+            <h4 data-i18n="step2_title">Votre ami commande</h4>
+            <p data-i18n="step2_desc">Il profite d'une réduction immédiate sur son premier repas.</p>
+          </div>
+        </div>
+        <div class="step-card-row">
+          <div class="step-num-circle">3</div>
+          <div class="step-info-text">
+            <h4 data-i18n="step3_title">Vous touchez votre bonus</h4>
+            <p data-i18n="step3_desc">Votre compte est crédité automatiquement dès validation.</p>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- BOTTOM NAVIGATION BAR -->
+    <nav class="bottom-nav-bar">
+      <a href="index.html" class="nav-bar-item">
+        <i data-lucide="house"></i>
+        <span data-i18n="nav_home">Accueil</span>
+      </a>
+      <a href="search.html" class="nav-bar-item">
+        <i data-lucide="compass"></i>
+        <span data-i18n="nav_explore">Explorer</span>
+      </a>
+      <a href="cart.html" class="nav-bar-item cart-highlight-item">
+        <div class="cart-icon-container">
+          <i data-lucide="shopping-bag"></i>
+          <span class="cart-badge-counter" id="cartBadgeCount" style="display:none;">0</span>
+        </div>
+        <span data-i18n="nav_cart">Panier</span>
+      </a>
+      <a href="profile.html" class="nav-bar-item">
+        <i data-lucide="circle-user"></i>
+        <span data-i18n="nav_profile">Profil</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <!-- Toast for notifications -->
+  <div id="inviteToast" class="toast-notification"></div>
+
+  <script type="module" src="invite.js"></script>
+</body>
+</html>

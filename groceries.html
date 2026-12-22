@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr" id="htmlRoot">
+<head>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta charset="UTF-8">
+  <script src="core.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#FFF5E6">
+  <meta name="description" content="Blink — faites vos courses auprès des supermarchés de votre ville.">
+  <title>Blink — Courses &amp; Supermarchés</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="groceries.css?v=3">
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- HEADER (نسخة مطابقة لـ index.html) -->
+    <header class="app-header">
+      <div class="header-top-row">
+        <button class="icon-btn-header" id="menuToggleBtn" aria-label="Menu">
+          <i data-lucide="menu"></i>
+        </button>
+
+        <div class="header-actions-right">
+          <button class="icon-btn-header settings-gear-btn" id="settingsBtn" aria-label="Paramètres">
+            <i data-lucide="settings"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- LOCATION BAR -->
+      <a href="addresses.html" class="location-bar" id="locationBar">
+        <i data-lucide="map-pin" class="loc-icon"></i>
+        <div class="location-bar-text">
+          <small data-i18n="deliver_to">Livrer à</small>
+          <strong id="locationText">…</strong>
+        </div>
+        <i data-lucide="chevron-down" class="location-caret"></i>
+      </a>
+
+      <!-- SEARCH BAR & FILTER -->
+      <div class="search-container-box">
+        <div class="search-input-wrapper">
+          <i data-lucide="search" class="search-icon"></i>
+          <input type="text" id="searchInput" class="main-search-input" placeholder="Rechercher un magasin, une ville…" autocomplete="off" enterkeyhint="search">
+          <button class="filter-action-btn" id="filterBtn" aria-label="Filtres">
+            <i data-lucide="sliders-horizontal"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- الموجات أسفل الهيدر (تأخذ لون خلفية الصفحة) -->
+      <div class="header-wave" aria-hidden="true">
+        <svg viewBox="0 0 1440 28" preserveAspectRatio="none" focusable="false">
+          <path style="fill:var(--bg);opacity:.45" d="M0,10 C160,26 340,0 540,12 C740,24 900,2 1100,10 C1260,16 1360,6 1440,10 L1440,28 L0,28 Z"/>
+          <path style="fill:var(--bg)" d="M0,16 C180,28 360,4 560,16 C760,28 940,6 1140,16 C1280,23 1380,12 1440,16 L1440,28 L0,28 Z"/>
+        </svg>
+      </div>
+    </header>
+
+    <main class="gr-page">
+
+      <section class="gr-title">
+        <h1>Supermarchés &amp; Courses</h1>
+        <p>Faites vos courses auprès des supermarchés de votre ville.</p>
+      </section>
+
+      <div class="gr-toolbar">
+        <h2>Magasins disponibles</h2>
+        <span class="count-pill" id="countInfo"></span>
+      </div>
+
+      <section class="stores-grid" id="storesGrid" aria-live="polite">
+        <div class="store-skeleton"><div class="sk-img"></div><div class="sk-body"><div class="sk-line w60"></div><div class="sk-line w40"></div></div></div>
+        <div class="store-skeleton"><div class="sk-img"></div><div class="sk-body"><div class="sk-line w60"></div><div class="sk-line w40"></div></div></div>
+      </section>
+
+    </main>
+
+    <!-- BOTTOM NAVIGATION BAR -->
+    <nav class="bottom-nav-bar">
+      <a href="index.html" class="nav-bar-item">
+        <i data-lucide="house"></i><span data-i18n="nav_home">Accueil</span>
+      </a>
+      <a href="search.html" class="nav-bar-item">
+        <i data-lucide="compass"></i><span data-i18n="nav_explore">Explorer</span>
+      </a>
+      <a href="cart.html" class="nav-bar-item cart-highlight-item">
+        <div class="cart-icon-container">
+          <i data-lucide="shopping-bag"></i>
+          <span class="cart-badge-counter" id="cartBadgeCount" style="display:none;">0</span>
+        </div>
+        <span data-i18n="nav_cart">Panier</span>
+      </a>
+      <a href="profile.html" class="nav-bar-item">
+        <i data-lucide="circle-user"></i><span data-i18n="nav_profile">Profil</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <!-- SIDE DRAWER MENU (مطابقة لـ index.html، العنصر النشط: Groceries) -->
+  <div class="drawer-overlay hidden" id="drawerOverlay"></div>
+  <aside class="side-drawer" id="sideDrawer">
+    <div class="drawer-header">
+      <div class="drawer-brand-area">
+        <h3 data-i18n="our_services">Nos Services</h3>
+        <p>Navigation rapide</p>
+      </div>
+      <button class="drawer-close-btn" id="closeDrawerBtn" aria-label="Fermer">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <nav class="drawer-menu-list">
+      <a href="index.html" class="drawer-item"><i data-lucide="house"></i> <span data-i18n="nav_home">Accueil</span></a>
+      <div class="drawer-divider"></div>
+      <a href="food.html?category=all" class="drawer-item"><i data-lucide="utensils"></i> <span data-i18n="cat_food">Food</span></a>
+      <a href="groceries.html" class="drawer-item active"><i data-lucide="shopping-basket"></i> <span data-i18n="cat_groceries">Groceries</span></a>
+      <a href="shops.html" class="drawer-item"><i data-lucide="store"></i> <span data-i18n="cat_shops">Shops</span></a>
+      <a href="food.html?category=package" class="drawer-item"><i data-lucide="package"></i> <span data-i18n="cat_package">Package</span></a>
+      <a href="shops.html?category=para" class="drawer-item"><i data-lucide="spray-can"></i> <span data-i18n="s_para">Para &amp; Beauté</span></a>
+      <a href="shops.html?category=extra" class="drawer-item"><i data-lucide="flower-2"></i> <span>Fleurs &amp; Extra</span></a>
+      <div class="drawer-divider"></div>
+      <a href="search.html" class="drawer-item"><i data-lucide="compass"></i> <span data-i18n="nav_explore">Explorer</span></a>
+    </nav>
+  </aside>
+
+  <!-- SETTINGS MODAL -->
+  <div class="modal-overlay-backdrop hidden" id="settingsModal">
+    <div class="modal-card-sheet">
+      <div class="modal-sheet-header">
+        <h3 data-i18n="settings_title">Paramètres</h3>
+        <button class="close-sheet-btn" id="closeSettingsModal" aria-label="Fermer"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-sheet-body">
+        <div class="setting-option-row">
+          <div class="opt-label"><i data-lucide="globe"></i> <span data-i18n="lang_label">Langue / اللغة</span></div>
+          <select id="languageSelect" class="styled-select-box">
+            <option value="fr">Français</option>
+            <option value="ar">العربية</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+        <div class="setting-option-row">
+          <div class="opt-label"><i data-lucide="moon"></i> <span data-i18n="dark_mode">Mode Sombre</span></div>
+          <label class="switch-toggle-ios">
+            <input type="checkbox" id="darkModeToggle"><span class="slider-ios"></span>
+          </label>
+        </div>
+        <div class="setting-option-row clickable" onclick="window.location.href='profile.html'">
+          <div class="opt-label"><i data-lucide="user-cog"></i> <span data-i18n="profile_mgmt">Profil</span></div>
+          <i data-lucide="chevron-right" class="text-muted"></i>
+        </div>
+        <div class="setting-option-row clickable" onclick="window.location.href='rewards.html'">
+          <div class="opt-label"><i data-lucide="award"></i> <span data-i18n="loyalty_points">Points</span></div>
+          <i data-lucide="chevron-right" class="text-muted"></i>
+        </div>
+        <div class="app-version-info">
+          <span>Blink v1.6.0</span><small data-i18n="dev_credit">Premium Experience</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FILTER MODAL (مطابق لـ index.html) -->
+  <div class="modal-overlay-backdrop hidden" id="filterModal">
+    <div class="modal-card-sheet">
+      <div class="modal-sheet-header">
+        <h3 data-i18n="filter_title">Filtrer</h3>
+        <button class="close-sheet-btn" id="closeFilterModal" aria-label="Fermer"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-sheet-body">
+        <div class="setting-option-row clickable" onclick="window.location.href='food.html?sort=rating'">
+          <div class="opt-label"><i data-lucide="star"></i> Mieux notés</div>
+          <i data-lucide="chevron-right" class="text-muted"></i>
+        </div>
+        <div class="setting-option-row clickable" onclick="window.location.href='food.html?sort=fast'">
+          <div class="opt-label"><i data-lucide="bike"></i> Livraison rapide</div>
+          <i data-lucide="chevron-right" class="text-muted"></i>
+        </div>
+        <div class="setting-option-row clickable" onclick="window.location.href='food.html?category=all'">
+          <div class="opt-label"><i data-lucide="utensils"></i> Tous les restaurants</div>
+          <i data-lucide="chevron-right" class="text-muted"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="groceries.js"></script>
+  <script type="module" src="enhance.js"></script>
+</body>
+</html>

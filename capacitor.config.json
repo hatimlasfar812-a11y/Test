@@ -1,0 +1,30 @@
+{
+  "appId": "ma.blink.customer",
+  "appName": "Blink",
+  "webDir": "www",
+  "backgroundColor": "#FFF5E6",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "https",
+    "hostname": "app.blink.local",
+    "allowNavigation": [
+      "*.firebaseapp.com",
+      "*.googleapis.com",
+      "*.workers.dev",
+      "*.cloudinary.com"
+    ]
+  },
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never", "scrollEnabled": true },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0,
+      "launchAutoHide": false,
+      "backgroundColor": "#FFF5E6",
+      "showSpinner": false
+    },
+    "StatusBar": { "style": "LIGHT", "backgroundColor": "#FFD59A", "overlaysWebView": false },
+    "Keyboard": { "resize": "body", "resizeOnFullScreen": true },
+    "FirebaseMessaging": { "presentationOptions": ["badge", "sound", "alert"] }
+  }
+}

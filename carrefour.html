@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr" id="htmlRoot">
+
+<head>
+  <meta charset="UTF-8">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <script src="core.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#FFF5E6">
+  <title>Carrefour - Quickly</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide: defer حتى لا يحجب أول عرض للصفحة (ينفَّذ قبل carrefour.js بحكم الترتيب) -->
+  <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+  <link rel="stylesheet" href="carrefour.css">
+</head>
+
+<body>
+
+  <div class="app-container">
+
+    <!-- ============ HEADER (Blink — مطابق لـ index.html) ============ -->
+    <header class="app-header">
+      <div class="header-top-row">
+        <button class="icon-btn-header" id="menuToggleBtn" aria-label="Menu">
+          <i data-lucide="menu"></i>
+        </button>
+        
+        <div class="header-actions-right">
+          <button class="icon-btn-header settings-gear-btn" id="settingsBtn" aria-label="Paramètres">
+            <i data-lucide="settings"></i>
+          </button>
+        </div>
+      </div>
+      
+      <!-- LOCATION BAR -->
+      <a href="addresses.html" class="location-bar" id="locationBar">
+        <i data-lucide="map-pin" class="loc-icon"></i>
+        <div class="location-bar-text">
+          <small data-i18n="deliver_to">Livrer à</small>
+          <strong id="locationText">…</strong>
+        </div>
+        <i data-lucide="chevron-down" class="location-caret"></i>
+      </a>
+      
+      <!-- SEARCH BAR (بحث حي خاص بمنتجات كارفور) -->
+      <div class="search-container-box" id="searchBox">
+        <div class="search-input-wrapper">
+          <i data-lucide="search" class="search-icon"></i>
+          <input type="text" id="globalSearchInput" class="main-search-input" data-i18n-placeholder="search_placeholder" placeholder="Rechercher un produit..." autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Recherche">
+          <button type="button" class="search-clear hidden" id="searchClear" aria-label="Effacer"><i data-lucide="x"></i></button>
+        </div>
+        <div class="search-dropdown hidden" id="searchDropdown"></div>
+      </div>
+
+      <!-- الموجة أسفل الهيدر (تأخذ لون خلفية الصفحة) -->
+      <div class="header-wave" aria-hidden="true">
+        <svg viewBox="0 0 1440 28" preserveAspectRatio="none" focusable="false">
+          <path style="fill:var(--bg);opacity:.45" d="M0,10 C160,26 340,0 540,12 C740,24 900,2 1100,10 C1260,16 1360,6 1440,10 L1440,28 L0,28 Z"/>
+          <path style="fill:var(--bg)" d="M0,16 C180,28 360,4 560,16 C760,28 940,6 1140,16 C1280,23 1380,12 1440,16 L1440,28 L0,28 Z"/>
+        </svg>
+      </div>
+    </header>
+
+    <!-- ============ STORE CARD ============ -->
+    <section class="store-card-wrap">
+      <div class="store-card">
+        <div class="store-cover" aria-hidden="true"></div>
+        <div class="store-body">
+          <div class="store-logo-box">
+            <img src="carrefour-logo.png" alt="Carrefour" id="storeLogo" class="store-logo-img" onerror="this.style.display='none'; this.parentElement.querySelector('.logo-fallback').style.display='flex';">
+            <span class="logo-fallback">C</span>
+          </div>
+          <div class="store-heading">
+            <div class="store-title-row">
+              <h1 id="storeName">Carrefour Oujda</h1>
+              <button type="button" class="store-info-btn" data-act="open-info" aria-label="Infos"><i data-lucide="info"></i></button>
+            </div>
+            <p class="store-subtitle" data-i18n="hero_subtitle">Vos courses livrées chez vous</p>
+          </div>
+          <div class="store-meta">
+            <span class="meta-chip meta-rating" id="storeRatingChip"><i data-lucide="star" fill="currentColor"></i><b id="storeRating">4.5</b></span>
+            <span class="meta-chip"><i data-lucide="clock"></i><span id="storeEta">30-50 min</span></span>
+            <span class="meta-chip"><i data-lucide="bike"></i><span id="storeFee">10 DH</span></span>
+            <span class="status-pill is-open" id="storeStatus"><span class="dot"></span><span id="storeStatusText">Ouvert</span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ NAVIGATION DU MAGASIN (Carrefour) ============ -->
+    <nav class="store-nav" id="storeNav" aria-label="Carrefour">
+      <div class="sn-inner">
+        <button type="button" class="sn-search" data-act="focus-search" aria-label="Rechercher"><i data-lucide="search"></i></button>
+        <div class="sn-scroll" id="snScroll">
+          <button type="button" class="sn-item active" data-nav="home"><span data-i18n="nav_home">Accueil</span></button>
+          <button type="button" class="sn-item" data-nav="categories"><span data-i18n="categories">Catégories</span></button>
+          <button type="button" class="sn-item" data-nav="promo" hidden><span data-i18n="nav_promo">Promotions</span></button>
+          <button type="button" class="sn-item" data-nav="favorites"><span data-i18n="nav_fav">Favoris</span><span class="sn-count" id="navFavCount" hidden>0</span></button>
+          <button type="button" class="sn-item" data-nav="new" hidden><span data-i18n="nav_new">Nouveautés</span></button>
+          <button type="button" class="sn-item" data-nav="mine"><span data-i18n="nav_mine">Mes produits</span></button>
+          <a class="sn-item" href="my-orders.html"><span data-i18n="nav_orders">Mes commandes</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ============ MAIN CONTENT ============ -->
+    <main class="main-content-scroll" id="storeMain">
+      <div id="homeView">
+        <div class="page">
+          <div class="sk-strip">
+            <span class="sk sk-circle"></span><span class="sk sk-circle"></span><span class="sk sk-circle"></span><span class="sk sk-circle"></span><span class="sk sk-circle"></span>
+          </div>
+        </div>
+      </div>
+      <div id="listView" hidden></div>
+    </main>
+
+    <!-- ============ BOTTOM NAVIGATION BAR ============ -->
+    <nav class="bottom-nav-bar">
+      <a href="index.html" class="nav-bar-item">
+        <i data-lucide="house"></i>
+        <span data-i18n="nav_home">Accueil</span>
+      </a>
+      <a href="search.html" class="nav-bar-item active">
+        <i data-lucide="compass"></i>
+        <span data-i18n="nav_explore">Explorer</span>
+      </a>
+      <a href="cart.html" class="nav-bar-item cart-highlight-item">
+        <div class="cart-icon-container">
+          <i data-lucide="shopping-bag"></i>
+          <span class="cart-badge-counter" id="cartBadgeCount" style="display:none;">0</span>
+        </div>
+        <span data-i18n="nav_cart">Panier</span>
+      </a>
+      <a href="profile.html" class="nav-bar-item">
+        <i data-lucide="circle-user"></i>
+        <span data-i18n="nav_profile">Profil</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <!-- ============ SIDE DRAWER MENU ============ -->
+  <div class="drawer-overlay hidden" id="drawerOverlay"></div>
+  <aside class="side-drawer" id="sideDrawer">
+    <div class="drawer-header">
+      <div class="drawer-brand-area">
+        <h3 data-i18n="our_services">Nos Services</h3>
+        <p>Navigation rapide</p>
+      </div>
+      <button class="drawer-close-btn" id="closeDrawerBtn" aria-label="Fermer">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <nav class="drawer-menu-list">
+      <a href="index.html" class="drawer-item"><i data-lucide="house"></i> <span data-i18n="nav_home">Accueil</span></a>
+      <div class="drawer-divider"></div>
+      <a href="food.html?category=all" class="drawer-item"><i data-lucide="utensils"></i> <span data-i18n="cat_food">Food</span></a>
+      <a href="groceries.html" class="drawer-item"><i data-lucide="shopping-basket"></i> <span data-i18n="cat_groceries">Groceries</span></a>
+      <a href="shops.html" class="drawer-item"><i data-lucide="store"></i> <span data-i18n="cat_shops">Shops</span></a>
+      <a href="food.html?category=package" class="drawer-item"><i data-lucide="package"></i> <span data-i18n="cat_package">Package</span></a>
+      <a href="shops.html?category=para" class="drawer-item"><i data-lucide="spray-can"></i> <span data-i18n="s_para">Para & Beauté</span></a>
+      <a href="shops.html?category=extra" class="drawer-item"><i data-lucide="flower-2"></i> <span>Fleurs & Extra</span></a>
+      <div class="drawer-divider"></div>
+      <a href="search.html" class="drawer-item"><i data-lucide="compass"></i> <span data-i18n="nav_explore">Explorer</span></a>
+      <a href="my-orders.html" class="drawer-item"><i data-lucide="shopping-bag"></i> <span data-i18n="drawer_orders">Mes Commandes</span></a>
+      <a href="https://wa.me/212600000000" target="_blank" rel="noopener" class="drawer-item"><i data-lucide="headphones"></i> <span data-i18n="drawer_support">Aide & Support</span></a>
+      
+      <!-- Local Navigation: خاص بمتجر كارفور فقط -->
+      <div class="drawer-divider"></div>
+      <a href="#" id="drawerPromo" class="drawer-item"><i data-lucide="tag"></i> <span data-i18n="drawer_promo">Promotions & Offres</span></a>
+      <a href="#" id="drawerCategories" class="drawer-item"><i data-lucide="layout-grid"></i> <span data-i18n="drawer_categories">Rayons Carrefour</span></a>
+      <a href="#" id="drawerCatalogue" class="drawer-item"><i data-lucide="book-open"></i> <span data-i18n="drawer_catalogue">Catalogue de la Semaine</span></a>
+    </nav>
+  </aside>
+
+  <!-- ============ SETTINGS MODAL ============ -->
+  <div class="modal-overlay-backdrop hidden" id="settingsModal">
+    <div class="modal-card-sheet">
+      <div class="modal-sheet-header">
+        <h3 data-i18n="settings_title">Paramètres</h3>
+        <button class="close-sheet-btn" id="closeSettingsModal" aria-label="Fermer"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-sheet-body">
+        <div class="setting-option-row">
+          <div class="opt-label"><i data-lucide="globe"></i> <span data-i18n="settings_lang">Langue</span></div>
+          <select id="languageSelect" class="styled-select-box">
+            <option value="fr">Français</option>
+            <option value="ar">العربية</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+        <div class="setting-option-row">
+          <div class="opt-label"><i data-lucide="moon"></i> <span data-i18n="settings_dark">Mode Sombre</span></div>
+          <label class="switch-toggle-ios">
+            <input type="checkbox" id="darkModeToggle"><span class="slider-ios"></span>
+          </label>
+        </div>
+        <div class="setting-option-row clickable" onclick="window.location.href='profile.html'">
+          <div class="opt-label"><i data-lucide="user-cog"></i> <span data-i18n="profile_mgmt">Profil</span></div>
+          <i data-lucide="chevron-right" class="text-muted"></i>
+        </div>
+        <div class="setting-option-row clickable" onclick="window.location.href='rewards.html'">
+          <div class="opt-label"><i data-lucide="award"></i> <span data-i18n="loyalty_points">Points</span></div>
+          <i data-lucide="chevron-right" class="text-muted"></i>
+        </div>
+        <div class="app-version-info">
+          <span>Blink v1.6.0</span><small data-i18n="dev_credit">Premium Experience</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PRODUCT SHEET (تفاصيل المنتج) ============ -->
+  <div class="sheet-overlay hidden" id="productSheet" role="dialog" aria-modal="true">
+    <div class="sheet-card">
+      <button type="button" class="sheet-close" data-act="close-sheet" aria-label="Fermer"><i data-lucide="x"></i></button>
+      <div id="sheetBody"></div>
+    </div>
+  </div>
+
+  <!-- ============ STORE INFO SHEET ============ -->
+  <div class="sheet-overlay hidden" id="infoSheet" role="dialog" aria-modal="true">
+    <div class="sheet-card sheet-card-sm">
+      <button type="button" class="sheet-close" data-act="close-sheet" aria-label="Fermer"><i data-lucide="x"></i></button>
+      <div id="infoBody"></div>
+    </div>
+  </div>
+
+  <script type="module" src="carrefour.js"></script>
+
+  <!-- =====================================================
+       SERVICES STATUS — حالة الخدمات من لوحة الأدمن (settings/services)
+       نفس المصدر المستخدم في food.js و shops.js، مع نسخة محفوظة في localStorage.
+       المفاتيح food / shops / extra اختيارية (القيمة الافتراضية: مفعّلة).
+       carrefour.js لم يتغيّر.
+  ====================================================== -->
+  <script type="module">
+    import { db } from "./firebase.js";
+    import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+    import { showToast } from "./hypermarket-core.js";
+
+    const CACHE_KEY = "blink_services_state";
+    const PAUSED_MSG = {
+      fr: "Ce service est temporairement indisponible.",
+      ar: "هذه الخدمة متوقفة مؤقتاً.",
+      en: "This service is temporarily unavailable."
+    };
+    const serviceState = { food: true, groceries: true, shops: true, package: true, parapharmacy: true, extra: true };
+    const TARGETS = {
+      food: ['.drawer-item[href="food.html?category=all"]'],
+      groceries: ['.drawer-item[href^="groceries.html"]'],
+      shops: ['.drawer-item[href="shops.html"]'],
+      package: ['.drawer-item[href*="category=package"]'],
+      parapharmacy: ['.drawer-item[href*="category=para"]'],
+      extra: ['.drawer-item[href*="category=extra"]']
+    };
+
+    const elementsOf = key => {
+      const found = new Set();
+      TARGETS[key].forEach(s => document.querySelectorAll(s).forEach(el => found.add(el)));
+      return [...found];
+    };
+
+    function applyState() {
+      Object.keys(TARGETS).forEach(key => {
+        const off = serviceState[key] === false;
+        elementsOf(key).forEach(el => {
+          el.classList.toggle("service-disabled", off);
+          el.setAttribute("aria-disabled", off ? "true" : "false");
+        });
+      });
+    }
+
+    // Carrefour متجر مؤونة: إن كانت خدمة Groceries متوقفة لا تُفتح هذه الصفحة
+    function guardPage() {
+      if (serviceState.groceries === false) location.replace("index.html");
+    }
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+      if (saved && typeof saved === "object") Object.keys(serviceState).forEach(k => { if (saved[k] === false) serviceState[k] = false; });
+    } catch (_) { /* ignore */ }
+    applyState();
+    guardPage();
+
+    // اعتراض النقرات في مرحلة capture: يمنع الانتقال حتى لو كان الرابط مكتوباً في HTML
+    document.addEventListener("click", e => {
+      for (const key of Object.keys(TARGETS)) {
+        if (serviceState[key] !== false) continue;
+        if (elementsOf(key).some(el => el.contains(e.target))) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          const lang = (window.QuicklyCore ? QuicklyCore.getLang() : "fr");
+          showToast(PAUSED_MSG[lang] || PAUSED_MSG.fr, "error");
+          return;
+        }
+      }
+    }, true);
+
+    onSnapshot(doc(db, "settings", "services"), snap => {
+      const d = snap.exists() ? snap.data() : {};
+      Object.keys(serviceState).forEach(k => { serviceState[k] = d[k] !== false; });
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(serviceState)); } catch (_) { /* ignore */ }
+      applyState();
+      guardPage();
+    }, err => console.warn("Services listener:", err.message));
+  </script>
+</body>
+</html>

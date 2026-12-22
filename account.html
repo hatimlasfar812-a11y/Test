@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <script src="core.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#FFF5E6">
+  <title>BLINK - Compte</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+  <link rel="stylesheet" href="profile.css">
+  <link rel="stylesheet" href="profile-extra.css">
+  <link rel="stylesheet" href="account.css">
+</head>
+<body>
+
+  <div id="customerLoader" class="customer-loader">
+    <div class="loader-content">
+      <div class="customer-spinner"></div>
+      <h3>BLINK</h3>
+      <p data-i18n="loading">Chargement…</p>
+    </div>
+  </div>
+
+  <div class="app-container">
+
+    <header class="sub-header-bar">
+      <a href="profile.html" class="acc-back" data-i18n-aria="back" aria-label="Retour">
+        <i data-lucide="arrow-left"></i>
+      </a>
+      <h2 data-i18n="title">Compte</h2>
+      <span class="header-spacer" aria-hidden="true"></span>
+    </header>
+
+    <main class="acc-main">
+
+      <!-- PROFILE CARD -->
+      <section class="acc-card acc-profile">
+        <div class="acc-avatar" id="accAvatar" aria-hidden="true">
+          <span id="accAvatarLetter">B</span>
+          <span class="acc-avatar-cam"><i data-lucide="camera"></i></span>
+        </div>
+        <div class="acc-profile-info">
+          <h3 id="accName">…</h3>
+          <p id="accEmail">—</p>
+          <span class="vip-badge-tag">
+            <i data-lucide="crown"></i>
+            <span data-i18n="member_badge">Membre BLINK</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- PERSONAL INFORMATION -->
+      <section class="acc-card">
+        <h4 class="acc-card-title"><i data-lucide="user"></i><span data-i18n="personal_info">Informations personnelles</span></h4>
+
+        <div class="acc-row">
+          <i data-lucide="circle-user" class="acc-row-icon"></i>
+          <div class="acc-row-text">
+            <small data-i18n="full_name">Nom complet</small>
+            <strong id="accFullName">—</strong>
+          </div>
+          <button type="button" class="acc-edit-btn" id="editNameBtn">
+            <i data-lucide="pencil"></i><span data-i18n="edit">Modifier</span>
+          </button>
+        </div>
+
+        <div class="acc-row">
+          <i data-lucide="smartphone" class="acc-row-icon"></i>
+          <div class="acc-row-text">
+            <small data-i18n="phone">Téléphone</small>
+            <strong id="accPhone" dir="ltr">—</strong>
+          </div>
+          <button type="button" class="acc-edit-btn" id="editPhoneBtn">
+            <i data-lucide="pencil"></i><span data-i18n="edit">Modifier</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ACCOUNT SECURITY -->
+      <section class="acc-card">
+        <h4 class="acc-card-title"><i data-lucide="shield-check"></i><span data-i18n="security">Sécurité du compte</span></h4>
+
+        <button type="button" class="acc-row acc-row-btn" id="changePasswordBtn">
+          <i data-lucide="lock" class="acc-row-icon"></i>
+          <span class="acc-row-label" data-i18n="change_password">Changer le mot de passe</span>
+          <i data-lucide="chevron-right" class="acc-chev"></i>
+        </button>
+
+        <button type="button" class="acc-row acc-row-btn" id="changePhoneBtn">
+          <i data-lucide="smartphone" class="acc-row-icon"></i>
+          <span class="acc-row-label" data-i18n="change_phone">Changer le numéro de téléphone</span>
+          <i data-lucide="chevron-right" class="acc-chev"></i>
+        </button>
+
+        <button type="button" class="acc-row acc-row-btn" id="privacyBtn">
+          <i data-lucide="shield" class="acc-row-icon"></i>
+          <span class="acc-row-label" data-i18n="manage_privacy">Gérer la confidentialité</span>
+          <i data-lucide="chevron-right" class="acc-chev"></i>
+        </button>
+      </section>
+
+      <!-- ACCOUNT ACTIONS -->
+      <section class="acc-card">
+        <h4 class="acc-card-title"><i data-lucide="settings"></i><span data-i18n="actions">Actions du compte</span></h4>
+
+        <button type="button" class="acc-row acc-row-btn" id="accLogoutBtn">
+          <i data-lucide="log-out" class="acc-row-icon"></i>
+          <span class="acc-row-label" data-i18n="logout">Déconnexion</span>
+        </button>
+      </section>
+
+      <!-- SECURITY NOTICE -->
+      <aside class="acc-notice">
+        <span class="acc-notice-icon"><i data-lucide="shield-check"></i></span>
+        <div>
+          <strong data-i18n="secure_title">Vos données sont sécurisées</strong>
+          <p data-i18n="secure_text">Nous ne partageons jamais vos informations personnelles.</p>
+        </div>
+      </aside>
+
+    </main>
+
+    <nav class="bottom-nav-bar">
+      <a href="index.html" class="nav-bar-item">
+        <i data-lucide="house"></i>
+        <span data-i18n="nav_home">Accueil</span>
+      </a>
+      <a href="food.html" class="nav-bar-item">
+        <i data-lucide="compass"></i>
+        <span data-i18n="nav_explore">Explorer</span>
+      </a>
+      <a href="cart.html" class="nav-bar-item cart-highlight-item">
+        <div class="cart-icon-container">
+          <i data-lucide="shopping-bag"></i>
+          <span class="cart-badge-counter" id="cartBadgeCount" style="display:none;">0</span>
+        </div>
+        <span data-i18n="nav_cart">Panier</span>
+      </a>
+      <a href="profile.html" class="nav-bar-item active">
+        <i data-lucide="circle-user"></i>
+        <span data-i18n="nav_profile">Profil</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <!-- NAME SHEET -->
+  <div class="modal-overlay-backdrop hidden" id="nameSheet">
+    <div class="modal-card-sheet" role="dialog" aria-modal="true" aria-labelledby="nameSheetTitle">
+      <div class="modal-sheet-header">
+        <h3 id="nameSheetTitle" data-i18n="edit_name_title">Modifier le nom</h3>
+        <button type="button" class="close-sheet-btn" data-close-sheet data-i18n-aria="close" aria-label="Fermer"><i data-lucide="x"></i></button>
+      </div>
+      <form id="nameForm" novalidate>
+        <div class="form-group-box">
+          <label for="nameInput" data-i18n="full_name">Nom complet</label>
+          <input type="text" id="nameInput" class="styled-input" autocomplete="name" maxlength="60" required>
+        </div>
+        <button type="submit" class="btn-save-profile" id="nameSaveBtn" data-i18n="save">Enregistrer</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- PHONE SHEET -->
+  <div class="modal-overlay-backdrop hidden" id="phoneSheet">
+    <div class="modal-card-sheet" role="dialog" aria-modal="true" aria-labelledby="phoneSheetTitle">
+      <div class="modal-sheet-header">
+        <h3 id="phoneSheetTitle" data-i18n="edit_phone_title">Modifier le téléphone</h3>
+        <button type="button" class="close-sheet-btn" data-close-sheet data-i18n-aria="close" aria-label="Fermer"><i data-lucide="x"></i></button>
+      </div>
+      <form id="phoneForm" novalidate>
+        <div class="form-group-box">
+          <label for="phoneInput" data-i18n="phone">Téléphone</label>
+          <input type="tel" id="phoneInput" class="styled-input" inputmode="tel" autocomplete="tel" placeholder="06XXXXXXXX" dir="ltr" required>
+        </div>
+        <button type="submit" class="btn-save-profile" id="phoneSaveBtn" data-i18n="save">Enregistrer</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- LOGOUT CONFIRM SHEET -->
+  <div class="modal-overlay-backdrop hidden" id="logoutSheet">
+    <div class="modal-card-sheet" role="dialog" aria-modal="true" aria-labelledby="logoutSheetTitle">
+      <div class="modal-sheet-header">
+        <h3 id="logoutSheetTitle" data-i18n="logout">Déconnexion</h3>
+        <button type="button" class="close-sheet-btn" data-close-sheet data-i18n-aria="close" aria-label="Fermer"><i data-lucide="x"></i></button>
+      </div>
+      <p class="acc-confirm-text" data-i18n="logout_confirm">Voulez-vous vraiment vous déconnecter ?</p>
+      <div class="acc-confirm-actions">
+        <button type="button" class="acc-btn-secondary" data-close-sheet data-i18n="cancel">Annuler</button>
+        <button type="button" class="acc-btn-danger" id="logoutConfirmBtn" data-i18n="logout">Déconnexion</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="account.js"></script>
+</body>
+</html>
