@@ -1,0 +1,8 @@
+{
+  "appId": "ma.partner.app",
+  "appName": "Partner",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
