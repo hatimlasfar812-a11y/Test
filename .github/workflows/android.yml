@@ -1,1 +1,96 @@
+name: partner-android
 
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Prepare project
+        run: |
+          set -e
+          ZIP="partner.zip"
+          [ -f "$ZIP" ] || ZIP=$(ls *.zip 2>/dev/null | head -n 1)
+          if [ -n "$ZIP" ]; then
+            echo "Using zip: $ZIP"
+            unzip -q -o "$ZIP" -d _src
+            BASE=_src
+          else
+            echo "No zip, using repository files"
+            BASE=.
+          fi
+          HTML=$(find "$BASE" -name partner.html -not -path '*/node_modules/*' -not -path '*/www/*' | awk '{ print length, $0 }' | sort -n | head -n 1 | cut -d' ' -f2-)
+          if [ -z "$HTML" ]; then echo "::error::partner.html not found"; exit 1; fi
+          SRC=$(realpath "$(dirname "$HTML")")
+          mkdir -p _app
+          cp partner-app/package.json partner-app/capacitor.config.json partner-app/build-www.mjs _app/
+          if [ -f "$SRC/resources/icon.png" ]; then cp -r "$SRC/resources" _app/; fi
+          echo "SRC_DIR=$SRC" >> "$GITHUB_ENV"
+
+      - name: Diagnostics
+        working-directory: _app
+        run: |
+          echo "Source: $SRC_DIR"
+          ls -la "$SRC_DIR"
+          cat package.json
+          cat capacitor.config.json
+          if [ -f ../partner-app/google-services.json ]; then echo "google-services.json: FOUND"; else echo "google-services.json: MISSING (no push notifications)"; fi
+
+      - name: Remove server.url if present
+        working-directory: _app
+        run: |
+          node -e 'const fs=require("fs");const f="capacitor.config.json";const c=JSON.parse(fs.readFileSync(f));if(c.server){delete c.server.url;}fs.writeFileSync(f,JSON.stringify(c,null,2));'
+
+      - name: Install dependencies
+        working-directory: _app
+        run: |
+          npm install
+          if [ -f ../partner-app/google-services.json ]; then
+            npm install @capacitor-firebase/messaging@^7 firebase@^11
+          fi
+
+      - name: Build web files
+        working-directory: _app
+        run: |
+          npm run build:www
+          test -f www/index.html
+
+      - name: Add Android and sync
+        working-directory: _app
+        run: |
+          npx cap add android
+          if [ -f ../partner-app/google-services.json ]; then
+            grep -q '"package_name": *"ma.partner.app"' ../partner-app/google-services.json || { echo "::error::google-services.json is not for ma.partner.app"; exit 1; }
+            cp ../partner-app/google-services.json android/app/
+          fi
+          if [ -f resources/icon.png ]; then npx capacitor-assets generate --android; fi
+          npx cap sync android
+
+      - name: Build APK
+        working-directory: _app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: partner-debug-apk
+          path: _app/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
