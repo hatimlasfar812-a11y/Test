@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════
-   BLINK PARTNER — Design System
-   Blink Green · RTL · Responsive · Dark Mode
+   DASH PARTNER — Design System
+   DASH · RTL · Responsive · Dark Mode
 ═══════════════════════════════════════════════════════ */
 
 /* 1 ── TOKENS ─────────────────────────────────────── */
@@ -1851,7 +1851,7 @@ svg { display: inline-block; vertical-align: middle; }
 }
 
 /* ============================================================
-   BLINK PARTNER — DESIGN LAYER v2 (Phase 1)
+   DASH PARTNER — DESIGN LAYER v2 (Phase 1)
 ============================================================ */
 
 /* 1) Tokens */
@@ -2180,3 +2180,89 @@ svg { display: inline-block; vertical-align: middle; }
     .st-time input[type="time"] { width: 74px; }
     .st-card-foot { flex-direction: column; }
 }
+/* ═══ DASH BRAND ═══ الأخضر للحالات الإيجابية فقط */
+:root:not([data-theme="dark"]) {
+    --primary: #1F2937; --primary-dark: #111827; --primary-soft: #FFF5E6; --primary-light: #EFDFC6;
+    --surface-secondary: #F6F5F3; --border: #E7E5E4; --border-strong: #D6D3D1;
+    --text-secondary: #57534E; --muted: #78716C; --success: #15803D;
+}
+.app-header, .app-loader, .login-view { background: #FFF5E6; }
+.side-menu-header, .st-profile { background: #FFF5E6; color: #1F2937; }
+.st-profile::after { display: none; }
+.side-menu-header .icon-btn, .st-avatar { background: #fff; color: #1F2937; }
+.menu-profile img { border-color: #fff; }
+.menu-status { background: #fff; }
+.menu-status .status-dot { background: #A8A29E; }
+.menu-status.is-open .status-dot { background: var(--success); }
+.status-card-big { background: var(--success); }
+.switch input:checked + .switch-slider, #confirmAcceptBtn, .order-actions .primary-btn, .toast { background: var(--success); }
+.toast.error { background: var(--danger); } .toast.warning { background: #B45309; } .toast.info { background: #1F2937; }
+.order-status-badge.ready, .order-status-badge.completed { background: #DCFCE7; color: #166534; }
+.st-end { margin-inline-start: auto; }
+.st-card-body > .outline-btn { width: 100%; }
+.st-custom { display: flex; gap: 8px; margin-top: 8px; }
+.st-custom input { flex: 1; min-width: 0; padding: 10px 12px; font-size: 16px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); }
+.sauce-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); font-weight: 700; }
+.sauce-row small { display: block; font-weight: 600; color: var(--muted); }
+.offline-bar { position: fixed; bottom: calc(var(--nav-height) + var(--safe-bottom)); left: 0; right: 0; z-index: 460; padding: 6px; text-align: center; background: #B45309; color: #fff; font-weight: 700; }
+
+/* ═══ DASH UI ═══ */
+.view { max-width: 960px; margin-inline: auto; }
+.page-heading h1 { font-size: 22px; }
+.page-heading .muted-text { font-size: 12px; }
+.order-card, .st-card, .stat-card, .product-card, .top-products-list { border-radius: 12px; border: 1px solid var(--border); box-shadow: none; }
+.order-card { border-inline-start-width: 4px; }
+.order-number { font-size: 17px; }
+.customer-name-centered { font-size: 16px; }
+.order-items-preview { font-size: 15px; color: var(--text); max-height: none; background: #FAFAF9; }
+.order-total { font-size: 20px; color: var(--text); }
+.order-actions button, .modal-footer > button, .primary-btn, .outline-btn, .danger-btn { min-height: 50px; border-radius: 10px; }
+.order-actions .outline-btn[onclick^="openRejectModal"] { color: var(--danger); border-color: var(--danger); }
+.stat-icon, .empty-icon, .st-ico { background: var(--primary-soft); color: var(--primary); }
+.filter-chip { min-height: 40px; }
+.filter-chip.active { background: var(--primary); color: #fff; }
+.product-price { color: var(--text); }
+.bottom-nav .nav-item.active { color: var(--primary); }
+.modal-card { border-radius: 14px; }
+@media (min-width: 700px) {
+    .app-content { max-width: 960px; }
+    .orders-list, .products-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    .orders-list > .empty-state, .products-list > .empty-state { grid-column: 1 / -1; }
+}
+
+/* ═══ SEGMENTS + SETTINGS ═══ */
+.seg { display: flex; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: 12px; background: var(--surface-secondary); }
+.seg-btn { flex: 1; min-height: 42px; border-radius: 9px; font-weight: 800; color: var(--text-secondary); }
+.seg-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+.st-list { padding: 4px 14px; }
+.st-group { margin: 20px 4px 8px; font-size: 13px; font-weight: 800; color: var(--muted); }
+.st-today-tag { display: none; }
+.st-day { grid-template-columns: minmax(0,1fr) auto; }
+.st-time input[type="time"] { width: 76px; }
+.st-time input[type="time"]::-webkit-calendar-picker-indicator { display: none; }
+
+/* ═══ COMPACT SETTINGS ═══ */
+#view-settings { max-width: 560px; }
+#view-settings .st-profile { padding: 12px; border-radius: 14px; }
+#view-settings .st-avatar { width: 44px; height: 44px; font-size: 18px; border-radius: 12px; }
+#view-settings .st-card { border-radius: 14px; margin-bottom: 10px; }
+#view-settings .st-card-head { padding: 12px; gap: 10px; }
+#view-settings .st-ico { width: 30px; height: 30px; border-radius: 8px; background: transparent; }
+#view-settings .st-card-head h3 { font-size: 14px; }
+#view-settings .st-card-head p { font-size: 11px; font-weight: 500; }
+#view-settings .st-card-body { padding: 0 12px 12px; }
+#view-settings .st-group { margin: 16px 4px 8px; }
+#view-settings .st-chip { min-height: 38px; border-radius: 999px; border-color: var(--border); font-size: 12px; }
+#view-settings .st-custom input { padding: 8px 12px; }
+#view-settings .primary-btn, #view-settings .outline-btn { min-height: 40px; padding: 8px 12px; font-size: 13px; }
+#view-settings .st-step-btn, #view-settings .st-step-value { height: 40px; border-radius: 10px; }
+#view-settings .st-step-btn { width: 40px; }
+#view-settings .st-step-value input { font-size: 18px; }
+#view-settings .st-days { padding: 0 6px 6px; }
+#view-settings .st-day { min-height: 46px; padding: 5px 6px; }
+#view-settings .st-day-name b { font-size: 13px; font-weight: 600; }
+#view-settings .st-time input[type="time"] { width: 66px; height: 32px; padding: 0; border-radius: 8px; font-size: 16px; font-weight: 600; }
+#view-settings .st-card-foot { flex-direction: column-reverse; gap: 6px; padding: 10px 12px; background: transparent; }
+#view-settings .st-card-foot button { width: 100%; white-space: normal; }
+#view-settings .st-card-foot .outline-btn { border: 0; min-height: 32px; }
+#view-settings .switch input:checked + .switch-slider { background: var(--success); }
