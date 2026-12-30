@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "589837703010",
+    "project_id": "quickly-5856d",
+    "storage_bucket": "quickly-5856d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:589837703010:android:3a648c1c69374dd1e9be3b",
+        "android_client_info": {
+          "package_name": "ma.partner.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "589837703010-r8eqiq9oqjcotd6bslc0kekq4g8i54ii.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyARvdUJBAXNp6RugJAKwqPSuaIjrpDXhlU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "589837703010-dn3h744jklcjo580dnhcc3p3136dh0ed.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
