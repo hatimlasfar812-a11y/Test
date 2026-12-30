@@ -4,6 +4,7 @@
 ═══════════════════════════════════════════════════════ */
 
 import { auth, db } from "./partner-firebase.js";
+import { resolveOptionGroups } from "./menu-options.js";
 import { initFCM, clearFCMAuth } from "./notifications.js?v=1";
 import {
   onAuthStateChanged,
@@ -49,6 +50,23 @@ const $ = id => document.getElementById(id);
 
 const translations = {
   fr: {
+    "السبت": "Samedi",
+    "الأحد": "Dimanche",
+    "الإثنين": "Lundi",
+    "الثلاثاء": "Mardi",
+    "الأربعاء": "Mercredi",
+    "الخميس": "Jeudi",
+    "الجمعة": "Vendredi",
+    "الصلصات": "Sauces",
+    "متوفرة": "Disponible",
+    "غير متوفرة": "Indisponible",
+    "استقبال الطلبات": "Réception des commandes",
+    "أوقات العمل": "Horaires",
+    "أوقف الصلصة التي نفدت، فتختفي عند الزبون.": "Désactivez une sauce épuisée, elle disparaît côté client.",
+    "صوت الطلبات الجديدة": "Son des nouvelles commandes",
+    "يعمل والتطبيق مفتوح على الشاشة": "Fonctionne quand l’application est ouverte",
+    "اختبار الصوت": "Tester le son",
+    "مدة أخرى بالدقائق": "Autre durée (minutes)",
     "حدد أيام وساعات استقبال الطلبات": "Définissez vos jours et horaires de réception",
 "المدة المقترحة عند قبول أي طلب": "Durée proposée à chaque commande acceptée",
 "أوقف استقبال الطلبات لفترة قصيرة": "Suspendez les commandes pour une courte durée",
@@ -64,7 +82,7 @@ const translations = {
     "كلمة المرور": "Mot de passe",
     "أدخل كلمة المرور": "Entrez votre mot de passe",
     "تسجيل الدخول": "Se connecter",
-    "حسابك محمي بواسطة Blink": "Votre compte est protégé par Blink",
+    "حسابك محمي بواسطة DASH": "Votre compte est protégé par DASH",
     "القائمة": "Menu",
     "الإشعارات": "Notifications",
     "إغلاق": "Fermer",
@@ -76,7 +94,7 @@ const translations = {
     "الإحصائيات": "Statistiques",
     "الإعدادات": "Paramètres",
     "تسجيل الخروج": "Se déconnecter",
-    "مرحباً بك في Blink": "Bienvenue sur Blink",
+    "مرحباً بك في DASH": "Bienvenue sur DASH",
     "حالة العمل": "État du restaurant",
     "استعد لاستقبال الطلبات": "Préparez-vous à recevoir des commandes",
     "قم بتفعيل الحالة لتستقبل الطلبات": "Activez le statut pour recevoir des commandes",
@@ -94,7 +112,7 @@ const translations = {
     "ملغاة": "Annulées",
     "مرفوضة": "Refusées",
     "إدارة قائمة الطعام": "Gestion du menu",
-    "يمكنك فقط تفعيل أو تعطيل المنتجات. لإضافة أو تعديل الأسعار، تواصل مع فريق Blink.": "Vous pouvez activer ou désactiver les produits. Pour ajouter des produits ou modifier les prix, contactez l’équipe Blink.",
+    "يمكنك فقط تفعيل أو تعطيل المنتجات. لإضافة أو تعديل الأسعار، تواصل مع فريق DASH.": "Vous pouvez activer ou désactiver les produits. Pour ajouter des produits ou modifier les prix, contactez l’équipe DASH.",
     "ابحث باسم المنتج...": "Rechercher un produit...",
     "لا توجد منتجات": "Aucun produit",
     "أداء اليوم": "Performance du jour",
@@ -112,7 +130,6 @@ const translations = {
     "15 دقيقة": "15 minutes",
     "30 دقيقة": "30 minutes",
     "60 دقيقة": "60 minutes",
-    "إغلاق طارئ": "Fermeture d’urgence",
     "معلومات الحساب": "Informations du compte",
     "رقم الهاتف:": "Téléphone :",
     "جديدة": "Nouvelles",
@@ -168,6 +185,23 @@ const translations = {
   },
 
   en: {
+    "السبت": "Saturday",
+    "الأحد": "Sunday",
+    "الإثنين": "Monday",
+    "الثلاثاء": "Tuesday",
+    "الأربعاء": "Wednesday",
+    "الخميس": "Thursday",
+    "الجمعة": "Friday",
+    "الصلصات": "Sauces",
+    "متوفرة": "Available",
+    "غير متوفرة": "Unavailable",
+    "استقبال الطلبات": "Order intake",
+    "أوقات العمل": "Opening hours",
+    "أوقف الصلصة التي نفدت، فتختفي عند الزبون.": "Turn off a sold-out sauce to hide it from customers.",
+    "صوت الطلبات الجديدة": "New order sound",
+    "يعمل والتطبيق مفتوح على الشاشة": "Works while the app is open",
+    "اختبار الصوت": "Test sound",
+    "مدة أخرى بالدقائق": "Other duration (minutes)",
     "حدد أيام وساعات استقبال الطلبات": "Set the days and hours you accept orders",
 "المدة المقترحة عند قبول أي طلب": "Suggested time when accepting any order",
 "أوقف استقبال الطلبات لفترة قصيرة": "Pause incoming orders for a short while",
@@ -183,7 +217,7 @@ const translations = {
     "كلمة المرور": "Password",
     "أدخل كلمة المرور": "Enter your password",
     "تسجيل الدخول": "Sign in",
-    "حسابك محمي بواسطة Blink": "Your account is protected by Blink",
+    "حسابك محمي بواسطة DASH": "Your account is protected by DASH",
     "القائمة": "Menu",
     "الإشعارات": "Notifications",
     "إغلاق": "Close",
@@ -195,7 +229,7 @@ const translations = {
     "الإحصائيات": "Statistics",
     "الإعدادات": "Settings",
     "تسجيل الخروج": "Log out",
-    "مرحباً بك في Blink": "Welcome to Blink",
+    "مرحباً بك في DASH": "Welcome to DASH",
     "حالة العمل": "Restaurant status",
     "استعد لاستقبال الطلبات": "Get ready to receive orders",
     "قم بتفعيل الحالة لتستقبل الطلبات": "Turn on your status to receive orders",
@@ -213,7 +247,7 @@ const translations = {
     "ملغاة": "Cancelled",
     "مرفوضة": "Rejected",
     "إدارة قائمة الطعام": "Menu management",
-    "يمكنك فقط تفعيل أو تعطيل المنتجات. لإضافة أو تعديل الأسعار، تواصل مع فريق Blink.": "You can only enable or disable products. To add products or change prices, contact the Blink team.",
+    "يمكنك فقط تفعيل أو تعطيل المنتجات. لإضافة أو تعديل الأسعار، تواصل مع فريق DASH.": "You can only enable or disable products. To add products or change prices, contact the DASH team.",
     "ابحث باسم المنتج...": "Search products...",
     "لا توجد منتجات": "No products",
     "أداء اليوم": "Today's performance",
@@ -231,7 +265,6 @@ const translations = {
     "15 دقيقة": "15 minutes",
     "30 دقيقة": "30 minutes",
     "60 دقيقة": "60 minutes",
-    "إغلاق طارئ": "Emergency closure",
     "معلومات الحساب": "Account information",
     "رقم الهاتف:": "Phone:",
     "جديدة": "New",
@@ -699,6 +732,7 @@ onAuthStateChanged(auth, async (user) => {
     state.restaurantId = restaurantId;
     state.restaurantData = { id: restaurantId, ...restSnap.data() };
     // 🔔 تفعيل الإشعارات (يجب أن يكون هنا، لأن المستخدم الآن مسجل دخوله)
+window.Capacitor?.Plugins?.FirebaseMessaging?.createChannel({ id: "orders", name: "الطلبات الجديدة", importance: 5, vibration: true })?.catch(() => {});
 initFCM({ db, auth, appType: "partner" }).catch(e => console.warn("[FCM] Partner init failed:", e));
 
     // 4. Show app
@@ -763,7 +797,7 @@ function setupHeader() {
 function placeholderRestaurant() {
   const letter = (state.restaurantData?.name || "B").trim()[0].toUpperCase();
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120">
-    <rect width="120" height="120" fill="#059669"/>
+    <rect width="120" height="120" fill="#1F2937"/>
     <text x="50%" y="50%" dy=".35em" text-anchor="middle" fill="#fff" font-family="Arial" font-size="56" font-weight="700">${letter}</text>
   </svg>`;
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
@@ -828,6 +862,7 @@ const productsUnsub = onSnapshot(
     state.productsLoadError = false;
     
     renderProducts();
+    loadSauces().catch((e) => { console.error("Sauces:", e); setText("saucesList", "تعذر تحميل الصلصات"); });
   },
   
   (err) => {
@@ -849,11 +884,22 @@ state.unsubscribers.push(productsUnsub);
 function manageAudioForNewOrders() {
   const newOrders = state.orders.filter((o) => o.confirmationStatus === "pending");
 
-  if (newOrders.length > 0 && state.audioEnabled) {
+  if (newOrders.length > 0 && state.audioEnabled && isSoundOn()) {
     if (!state.audioInterval) startAudioLoop();
   } else {
     stopAudioLoop();
   }
+}
+
+const SOUND_KEY = "dash_order_sound";
+function isSoundOn() { return localStorage.getItem(SOUND_KEY) !== "off"; }
+const soundToggle = $("soundToggle");
+if (soundToggle) {
+  soundToggle.checked = isSoundOn();
+  soundToggle.onchange = () => {
+    localStorage.setItem(SOUND_KEY, soundToggle.checked ? "on" : "off");
+    manageAudioForNewOrders();
+  };
 }
 
 /* ===================== STATUS ===================== */
@@ -861,7 +907,7 @@ function getRestaurantOpenState() {
   const r = state.restaurantData || {};
 
   if (r.emergencyClosed === true) {
-    return { state: "emergency", isOpen: false, label: "إغلاق طارئ" };
+    return { state: "closed", isOpen: false, label: "مغلق" };
   }
 
   const tempUntil = toDate(r.tempClosedUntil);
@@ -905,10 +951,7 @@ function renderStatusCard() {
   } else if (openInfo.state === "temp" && openInfo.until) {
     const remaining = Math.max(0, openInfo.until.getTime() - Date.now());
     setText("statusCardTitle", "إغلاق مؤقت");
-    setText("statusCardSub", `يعود بعد ${countdownStr(remaining)}`);
-  } else if (openInfo.state === "emergency") {
-    setText("statusCardTitle", "إغلاق طارئ");
-    setText("statusCardSub", "لن تستقبل طلبات حتى تفتح المطعم يدوياً");
+    setText("statusCardSub", `يعود على الساعة ${formatTime(openInfo.until)} (بعد ${countdownStr(remaining)})`);
   } else {
     setText("statusCardTitle", "المطعم مغلق");
     setText("statusCardSub", "قم بتفعيل الحالة لاستقبال الطلبات");
@@ -980,6 +1023,12 @@ window.temporaryClose = async function (minutes) {
   }
 };
 
+window.customTemporaryClose = function () {
+  const m = parseInt($("tempCustomMinutes")?.value, 10);
+  if (!Number.isFinite(m) || m < 5 || m > 720) return showToast("أدخل مدة بين 5 و 720 دقيقة", "error");
+  temporaryClose(m);
+};
+
 window.cancelTemporaryClose = async function () {
   try {
     await updateDoc(doc(db, "restaurants", state.restaurantId), {
@@ -1042,41 +1091,6 @@ function checkTempCloseAutoReopen() {
     renderStatusCard(); // تحديث الوقت المتبقي في البطاقة الرئيسية
   }, 1000);
 }
-/* ===================== EMERGENCY CLOSE ===================== */
-window.toggleEmergencyClose = async function () {
-  const isEmergency = state.restaurantData?.emergencyClosed === true;
-
-  if (!isEmergency) {
-    if (!confirm("تفعيل الإغلاق الطارئ سيوقف كل الطلبات فوراً. متابعة؟")) return;
-  }
-
-  try {
-    await updateDoc(doc(db, "restaurants", state.restaurantId), {
-      emergencyClosed: !isEmergency,
-      isOpen: isEmergency,
-      tempClosedUntil: null,
-      updatedAt: serverTimestamp()
-    });
-    updateEmergencyButton();
-    showToast(isEmergency ? "تم إلغاء الإغلاق الطارئ" : "تم تفعيل الإغلاق الطارئ", isEmergency ? "success" : "warning");
-  } catch (err) {
-    console.error("Emergency close error:", err);
-    if (err.code === "permission-denied") {
-      showToast("ليس لديك صلاحية. يجب تحديث Firestore Rules.", "error");
-    } else {
-      showToast("تعذر تنفيذ الإغلاق الطارئ", "error");
-    }
-  }
-};
-
-function updateEmergencyButton() {
-  const isEmergency = state.restaurantData?.emergencyClosed === true;
-  const btn = $("emergencyCloseBtn");
-  const txt = $("emergencyCloseText");
-  if (btn) btn.classList.toggle("outline-btn", isEmergency);
-  if (txt) txt.textContent = isEmergency ? "إلغاء الإغلاق الطارئ" : "تفعيل الإغلاق الطارئ";
-}
-
 /* ===================== RENDER ALL ===================== */
 function renderAll() {
   renderStatusCard();
@@ -1085,7 +1099,6 @@ function renderAll() {
   renderCompletedOrders();
   renderStats();
   renderSettings();
-  updateEmergencyButton();
   updateNavBadges();
   refreshIcons();
   updateTimers()
@@ -1558,6 +1571,7 @@ window.refreshStats = function () {
 
 /* ===================== SETTINGS ===================== */
 function renderSettings() {
+  renderSauces();
   // لا تُعِد بناء الحقول أثناء تعديل المستخدم لها، وإلا تُمحى تغييراته عند أي تحديث للطلبات
   if (state.settingsDirty && $("view-settings")?.classList.contains("active")) return;
   
@@ -2163,9 +2177,9 @@ function showEmergencyModal(orderId) {
             <div style="background:#fee2e2; color:#ef4444; width:64px; height:64px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin: 0 auto 16px;">
               <i data-lucide="bell-ring" style="width:32px;height:32px;"></i>
             </div>
-            <p style="color:var(--text-secondary); margin-bottom:20px; font-size:14px;">لم نتمكن من العثور على سائق متاح لهذا الطلب. يرجى التواصل مع فريق طوارئ Blink للحصول على المساعدة.</p>
+            <p style="color:var(--text-secondary); margin-bottom:20px; font-size:14px;">لم نتمكن من العثور على سائق متاح لهذا الطلب. يرجى التواصل مع فريق طوارئ DASH للحصول على المساعدة.</p>
             <a href="tel:${state.restaurantData?.emergencyPhone || state.restaurantData?.supportPhone || '0500000000'}" class="primary-btn" style="display:block; width:100%; text-decoration:none; background:#ef4444; color:#fff; padding:12px; border-radius:8px; font-weight:bold;">
-              <i data-lucide="phone-call"></i> اتصل بطوارئ Blink
+              <i data-lucide="phone-call"></i> اتصل بطوارئ DASH
             </a>
           </div>
           <div class="modal-footer">
@@ -2656,7 +2670,7 @@ window.selectRequestCount = function (n) {
 
 window.openRequestDriverModal = function () {
   if (!getRestaurantPoint()) {
-    return showToast("موقع المطعم غير مسجل. تواصل مع فريق Blink", "error");
+    return showToast("موقع المطعم غير مسجل. تواصل مع فريق DASH", "error");
   }
   const r = state.restaurantData || {};
   const phoneInput = $("reqCustomerPhone");
@@ -3116,3 +3130,60 @@ window.openRequestDriversMap = function (requestId) {
     reqMapTimer = setInterval(refresh, 5000);
   }, 320);
 };
+/* ===================== SAUCES ===================== */
+let sauceNames = null;
+async function loadSauces() {
+  const cache = {};
+  const fetchDoc = (type) => cache[type] ||= getDoc(doc(db, "menuOptions", type)).then((x) => x.exists() ? x.data() : null);
+  const names = new Set();
+  for (const p of state.products) {
+    const data = await resolveOptionGroups(p, fetchDoc);
+    data?.groups?.filter((g) => ["sauces", "sauce"].includes(g.key)).forEach((g) => g.options.forEach((o) => names.add(o.name)));
+  }
+  sauceNames = [...names].sort();
+  renderSauces();
+}
+
+function renderSauces() {
+  const box = $("saucesList");
+  if (!box || !sauceNames) return;
+  const off = state.restaurantData?.unavailableSauces || [];
+  box.innerHTML = sauceNames.length ? sauceNames.map((n) => `
+    <div class="sauce-row"><span>${esc(n)}<small>${off.includes(n) ? "غير متوفرة" : "متوفرة"}</small></span>
+      <label class="switch"><input type="checkbox" data-sauce="${esc(n)}" ${off.includes(n) ? "" : "checked"}><span class="switch-slider"></span></label></div>`).join("")
+    : "لا توجد صلصات في قائمة منتجاتك";
+}
+
+$("saucesList")?.addEventListener("change", async (e) => {
+  const name = e.target.dataset.sauce;
+  if (!name) return;
+  const off = new Set(state.restaurantData?.unavailableSauces || []);
+  e.target.checked ? off.delete(name) : off.add(name);
+  try {
+    await updateDoc(doc(db, "restaurants", state.restaurantId), { unavailableSauces: [...off], updatedAt: serverTimestamp() });
+  } catch (err) {
+    console.error("Sauce update error:", err);
+    showToast("تعذر حفظ حالة الصلصة", "error");
+    renderSauces();
+  }
+});
+
+/* ===================== ANDROID BACK + OFFLINE ===================== */
+window.Capacitor?.Plugins?.App?.addListener("backButton", () => {
+  const modal = [...document.querySelectorAll(".modal-overlay:not(.hidden)")].pop();
+  if (modal?.id === "liveMapModal") return window.closeDriverMap();
+  if (modal?.id === "requestMapModal") return window.closeRequestMap();
+  if (modal) return modal.classList.add("hidden");
+  if ($("sideMenu")?.classList.contains("open")) return closeSideMenu();
+  if (!$("view-new-orders")?.classList.contains("active") && !$("mainApp")?.classList.contains("hidden")) return goToView("view-new-orders");
+  window.Capacitor.Plugins.App.minimizeApp();
+});
+const updateOnline = () => $("offlineBar")?.classList.toggle("hidden", navigator.onLine);
+window.addEventListener("online", updateOnline);
+window.addEventListener("offline", updateOnline);
+updateOnline();
+
+document.querySelectorAll(".seg-btn").forEach((btn) => btn.addEventListener("click", () => {
+  document.querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+  ["tabProducts", "tabSauces"].forEach((id) => $(id)?.classList.toggle("hidden", id !== btn.dataset.tab));
+}));
